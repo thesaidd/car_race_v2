@@ -11,6 +11,9 @@ namespace GeceHatti.EditorTools
         private const string Dir = Ed.Generated + "/Prefabs";
         private static readonly Dictionary<string, GameObject> Props = new Dictionary<string, GameObject>();
 
+        /// <summary>Forgets prefabs from an earlier build in the same editor session, so changed models are picked up.</summary>
+        public static void Reset() => Props.Clear();
+
         private static GameObject Model(string path) => AssetDatabase.LoadAssetAtPath<GameObject>($"{Ed.Art}/Models/{path}.fbx");
         private static GameObject Save(GameObject g, string sub) { Ed.Folder($"{Dir}/{sub}"); var p = PrefabUtility.SaveAsPrefabAsset(g, $"{Dir}/{sub}/{g.name}.prefab"); Object.DestroyImmediate(g); return p; }
 
@@ -29,7 +32,9 @@ namespace GeceHatti.EditorTools
         private static void Check(CarRig rig, CarSpec spec)
         {
             var b = new Bounds(rig.transform.position, Vector3.zero); foreach (var r in rig.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds); Vector3 want = spec.bodySize, got = b.size;
-            bool ok = Mathf.Abs(got.z - want.z) < 0.5f && Mathf.Abs(got.x - want.x) < 0.5f && got.y < want.y + 0.6f && rig.front > 1f && rig.back < -1f; if (!ok) Debug.LogError($"Gece Hattı: {spec.id} has size {got} instead of about {want}. Re-export it with +Z forward, metres.");
+            // The headlights have to end up at the front: submesh bounds are readable even when the mesh data is not.
+            bool forward = true; foreach (var r in rig.GetComponentsInChildren<MeshRenderer>()) { var mesh = r.GetComponent<MeshFilter>().sharedMesh; var mats = r.sharedMaterials; for (int i = 0; i < mats.Length && i < mesh.subMeshCount; i++) if (mats[i].name == "Headlight" && r.transform.TransformPoint(mesh.GetSubMesh(i).bounds.center).z < 0f) forward = false; }
+            bool ok = forward && Mathf.Abs(got.z - want.z) < 0.5f && Mathf.Abs(got.x - want.x) < 0.5f && got.y < want.y + 0.6f && rig.front > 1f && rig.back < -1f; if (!ok) Debug.LogError($"Gece Hattı: {spec.id} has size {got} instead of about {want}, headlights at the front: {forward}. Re-export it with +Z forward, metres.");
         }
 
         public static GameObject Cockpit()

@@ -15,7 +15,7 @@ namespace GeceHatti.EditorTools
         /// <returns>True when the editor has to restart before the new input backend is active.</returns>
         public static bool Apply()
         {
-            PlayerSettings.companyName = "Gece Hatti"; PlayerSettings.productName = "Gece Hatti"; PlayerSettings.bundleVersion = "0.1.0"; PlayerSettings.runInBackground = false; PlayerSettings.gcIncremental = true; PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Standalone, ApiCompatibilityLevel.NET_Standard);
+            PlayerSettings.companyName = "Gece Hatti"; PlayerSettings.productName = "Gece Hatti"; PlayerSettings.bundleVersion = "0.1.0"; PlayerSettings.runInBackground = false; PlayerSettings.gcIncremental = true; PlayerSettings.defaultScreenWidth = 1920; PlayerSettings.defaultScreenHeight = 1080; PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true; PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Standalone, ApiCompatibilityLevel.NET_Standard);
             if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
             bool restart = false; var ps = Ed.Settings("ProjectSettings"); var input = ps.FindProperty("activeInputHandler"); if (input != null && input.intValue == 0) { input.intValue = 1; ps.ApplyModifiedPropertiesWithoutUndo(); restart = true; }
             Layers(); Physics.gravity = new Vector3(0f, -9.81f, 0f); Quality(); AssetDatabase.SaveAssets(); return restart;

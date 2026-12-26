@@ -67,7 +67,7 @@ namespace GeceHatti.EditorTools
 
         private static GameAssets Assets()
         {
-            var a = Ed.LoadOrCreate<GameAssets>(Ed.Generated + "/Resources/GameAssets.asset"); a.cars = PrefabFactory.Cars(); a.cockpit = PrefabFactory.Cockpit(); a.barrier = PrefabFactory.Prop("Barrier"); a.clips = Ed.All<AudioClip>(Ed.Art + "/Audio", "t:AudioClip"); a.materials = MaterialLibrary.All();
+            var a = Ed.LoadOrCreate<GameAssets>(Ed.Generated + "/Resources/GameAssets.asset"); PrefabFactory.Reset(); a.cars = PrefabFactory.Cars(); a.cockpit = PrefabFactory.Cockpit(); a.barrier = PrefabFactory.Prop("Barrier"); a.clips = Ed.All<AudioClip>(Ed.Art + "/Audio", "t:AudioClip"); a.materials = MaterialLibrary.All();
             var tex = new[] { "Dashboard/Digits", "Dashboard/WarningLights", "Effects/GlassDrops", "Effects/Glow", "Effects/SkidMark", "Effects/Smoke", "Effects/Streak", "UI/MapArrow", "UI/Panel" }; a.textures = Array.ConvertAll(tex, Ed.Tex); a.input = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Settings/GeceHatti.inputactions"); a.effectShader = Shader.Find("GeceHatti/Effect");
             var panel = Ed.LoadOrCreate<PanelSettings>(Ed.Generated + "/Settings/Panel.asset"); panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>("Assets/UI/GeceHatti.tss"); panel.scaleMode = PanelScaleMode.ScaleWithScreenSize; panel.referenceResolution = new Vector2Int(1920, 1080); panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight; panel.match = 0.5f; EditorUtility.SetDirty(panel); a.panel = panel;
             MixerFactory.Build(a); EditorUtility.SetDirty(a); return a;
