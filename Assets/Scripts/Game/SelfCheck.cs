@@ -16,7 +16,10 @@ namespace GeceHatti
         {
             var a = GameAssets.Instance; var list = new List<Item>();
             void Add(string n, bool ok, bool required) => list.Add(new Item { name = n, ok = ok, required = required });
-            Add("HDRP active", GraphicsSettings.currentRenderPipeline is HDRenderPipelineAsset, true); Add("Linear colour space", QualitySettings.activeColorSpace == ColorSpace.Linear, true);
+            Add("HDRP active", GraphicsSettings.currentRenderPipeline is HDRenderPipelineAsset, true);
+            // An assigned asset proves nothing: when HDRP fails to start there is no pipeline and the screen stays black.
+            if (Application.isPlaying) Add("HDRP running", RenderPipelineManager.currentPipeline is HDRenderPipeline, true);
+            Add("Linear colour space", QualitySettings.activeColorSpace == ColorSpace.Linear, true);
             Add("Four quality levels", QualitySettings.names.Length >= 4, false); Add("Input actions", a.input != null, false); Add("UI panel", a.panel != null, true);
             foreach (var c in CarCatalog.Playable) Add("Model " + c.displayName, a.Car(c.id) != null, false);
             Add("Police and traffic models", a.Car("polis") != null && a.Car("sehir_sedan") != null && a.Car("kargo_van") != null, false); Add("Cockpit model", a.cockpit != null, false);

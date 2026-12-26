@@ -8,7 +8,8 @@ namespace GeceHatti
     {
         private IEnumerator Start()
         {
-            GameRoot.Ensure(); var items = SelfCheck.Run(); bool ok = true; foreach (var i in items) ok &= i.ok; string text = SelfCheck.Report(items);
+            // The pipeline is created with the first rendered frame, so the check has to wait for it.
+            GameRoot.Ensure(); yield return null; yield return null; var items = SelfCheck.Run(); bool ok = true; foreach (var i in items) ok &= i.ok; string text = SelfCheck.Report(items);
             if (ok) Debug.Log(text); else Debug.LogWarning(text);
             GameRoot.Instance.Ui.Boot(items); yield return new WaitForSecondsRealtime(ok ? 1.2f : 3f);
             GameRoot.Instance.Load(GameRoot.Garage);

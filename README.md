@@ -2,7 +2,7 @@
 
 Night street racing for Windows PC. Unity 6 (6000.3 LTS), HDRP, C#. The city is called Neon Merkez. In-game text is Turkish.
 
-> **State of testing:** the project was written on a machine without a Unity editor. The C# compiles against Unity's published 6000.3 sources and the driving, AI, police and rules pass headless tests. The first open in Unity reported Console errors. A compile error that would cause them is fixed, but **nobody has confirmed a clean open or a play session yet**. Use the checklist below. Details are in [PROJECT_STATUS.md](PROJECT_STATUS.md).
+> **State of testing:** the project was written on a machine without a Unity editor. The C# compiles against Unity's published 6000.3 sources and the driving, AI, police and rules pass headless tests. In the real editor HDRP failed to start and the Game view stayed black. A repair command is written, but **nobody has confirmed a rendered picture in Unity yet**. Use the checklist below. Details are in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## First run
 
@@ -18,6 +18,7 @@ Night street racing for Windows PC. Unity 6 (6000.3 LTS), HDRP, C#. The city is 
 
 - **Unity offers Safe Mode, or the `Gece Hattı` menu is missing:** a script did not compile. Unity then runs none of the project's editor code, so no scenes, prefabs or materials are created. Start with the first red line in the Console, because later ones often follow from it.
 - **The Console says `the build stopped at '...'`:** the scripts compiled, but the builder failed at that step. The red line below it gives the cause. After the fix, run **Gece Hattı > Build Project**.
+- **The Game view is black**, or the Console shows `EncodeBC6H`, `Value was Null` or `Host type is not matching any asset type`: run **Gece Hattı > Repair HDRP and Rebuild Project**. It imports damaged HDRP package files again, fills the HDRP Global Settings, starts the pipeline, rebuilds the three scenes and puts them in the build list. The builder never runs before that check passes. If it reports files that still cannot be loaded, close Unity, delete the project's `Library` folder (Unity recreates it) and open the project again.
 - **The full log** is `%LOCALAPPDATA%\Unity\Editor\Editor.log`, also under **Open Editor Log** in the Console window's menu.
 - **Harmless:** the HDRP Wizard window at start, which can be closed, and a yellow line saying that the `HDRP Global Settings Asset` has been created for you.
 

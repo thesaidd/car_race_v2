@@ -5,6 +5,8 @@
         "GeceHatti.Core",
         "GeceHatti.Game",
         "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -17,18 +18,42 @@ namespace GeceHatti.EditorTools
     public static class ProjectBuilder
     {
         private static readonly string[] SceneNames = { GameRoot.Boot, GameRoot.Garage, GameRoot.City };
-        private const string Tried = "GeceHatti.AutoBuild";
+        private const string Tried = "GeceHatti.AutoBuild", Checked = "GeceHatti.HdrpChecked";
+        private const int MaxTries = 3;
         private static string ScenePath(string n) => $"{Ed.Scenes}/{n}.unity";
 
         static ProjectBuilder()
         {
-            if (Application.isBatchMode || SessionState.GetBool(Tried, false)) return; EditorApplication.delayCall += FirstOpen;
+            if (Application.isBatchMode || SessionState.GetInt(Tried, 0) >= MaxTries) return; EditorApplication.delayCall += FirstOpen;
         }
 
         private static void FirstOpen()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode) return; if (EditorApplication.isCompiling || EditorApplication.isUpdating) { EditorApplication.delayCall += FirstOpen; return; }
-            foreach (var n in SceneNames) if (!File.Exists(ScenePath(n))) { SessionState.SetBool(Tried, true); Build(); return; }
+            // With compile errors Shader Graph files cannot be imported either. The next successful compile loads this class again.
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorUtility.scriptCompilationFailed) return; if (EditorApplication.isCompiling || EditorApplication.isUpdating) { EditorApplication.delayCall += FirstOpen; return; }
+            foreach (var n in SceneNames) if (!File.Exists(ScenePath(n))) { SessionState.SetInt(Tried, SessionState.GetInt(Tried, 0) + 1); if (Build()) SessionState.SetInt(Tried, MaxTries); return; }
+            if (SessionState.GetBool(Checked, false)) return; SessionState.SetBool(Checked, true); if (!ListComplete()) RegisterScenes();
+            var wrong = HdrpRepair.Problems(); if (wrong.Count > 0) Debug.LogError($"Gece Hattı: HDRP is not set up correctly, so the Game view would stay black. Run Gece Hattı > Repair HDRP and Rebuild Project.\n{string.Join("\n", wrong)}");
+        }
+
+        /// <summary>Puts the scenes that exist into the build list. Runs after every scene, so a later failure cannot leave the list empty.</summary>
+        private static void RegisterScenes()
+        {
+            var list = new List<EditorBuildSettingsScene>(); foreach (var n in SceneNames) if (File.Exists(ScenePath(n))) list.Add(new EditorBuildSettingsScene(ScenePath(n), true));
+            // The second list is the one behind a build profile that does not bring its own scenes.
+            EditorBuildSettings.scenes = list.ToArray(); EditorBuildSettings.globalScenes = list.ToArray();
+        }
+
+        private static bool ListComplete()
+        {
+            foreach (var n in SceneNames) if (!Array.Exists(EditorBuildSettings.scenes, s => s.enabled && s.path == ScenePath(n))) return false; return true;
+        }
+
+        [MenuItem("Gece Hattı/Repair HDRP and Rebuild Project", priority = 0)]
+        public static void Repair()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogWarning("Gece Hattı: leave Play mode first."); return; } if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() || !Build()) return;
+            var wrong = HdrpRepair.Problems(); if (!ListComplete()) wrong.Add("The build list does not contain all three scenes."); if (wrong.Count > 0) Debug.LogError("Gece Hattı: the rebuild finished, but problems remain:\n" + string.Join("\n", wrong)); else Debug.Log("Gece Hattı: HDRP is repaired: all resources are assigned, the pipeline starts, and Bootstrap, Garage and NeonMerkez are in the build list.");
         }
 
         [MenuItem("Gece Hattı/Build Project", priority = 1)]
@@ -49,16 +74,19 @@ namespace GeceHatti.EditorTools
             {
                 void Step(string text, float at, Action run) { step = text; EditorUtility.DisplayProgressBar("Gece Hattı", text, at); run(); }
                 UnityEngine.Rendering.VolumeProfile night = null, garage = null; GameAssets assets = null;
+                Step("Checking HDRP resources", 0.02f, HdrpRepair.Prepare);
                 Step("Project settings and HDRP quality levels", 0.05f, () => restart = ProjectSetup.Apply());
+                Step("Starting HDRP", 0.10f, HdrpRepair.StartPipeline);
                 Step("Volume profiles", 0.12f, () => { night = ProjectSetup.Profile("NightCity", false); garage = ProjectSetup.Profile("GarageInterior", true); });
                 Step("Materials", 0.18f, MaterialLibrary.Build);
                 Step("Cars, cockpit and game assets", 0.30f, () => assets = Assets());
-                Step("Bootstrap scene", 0.45f, () => { Ed.Folder(Ed.Scenes); SceneFactory.Bootstrap(ScenePath(GameRoot.Boot)); });
-                Step("Garage scene", 0.50f, () => SceneFactory.Garage(ScenePath(GameRoot.Garage), garage));
-                Step("Neon Merkez: geometry, props, occlusion", 0.60f, () => SceneFactory.City(ScenePath(GameRoot.City), night));
-                Step("Saving", 0.95f, () => { assets.materials = MaterialLibrary.All(); EditorUtility.SetDirty(assets); var list = new EditorBuildSettingsScene[SceneNames.Length]; for (int i = 0; i < list.Length; i++) list[i] = new EditorBuildSettingsScene(ScenePath(SceneNames[i]), true); EditorBuildSettings.scenes = list; AssetDatabase.SaveAssets(); EditorSceneManager.OpenScene(ScenePath(GameRoot.Boot)); });
+                Step("Bootstrap scene", 0.45f, () => { Ed.Folder(Ed.Scenes); SceneFactory.Bootstrap(ScenePath(GameRoot.Boot)); RegisterScenes(); });
+                Step("Garage scene", 0.50f, () => { SceneFactory.Garage(ScenePath(GameRoot.Garage), garage); RegisterScenes(); });
+                Step("Neon Merkez: geometry, props, occlusion", 0.60f, () => { SceneFactory.City(ScenePath(GameRoot.City), night); RegisterScenes(); });
+                Step("Saving", 0.95f, () => { assets.materials = MaterialLibrary.All(); EditorUtility.SetDirty(assets); RegisterScenes(); if (!ListComplete()) throw new InvalidOperationException("The build list does not contain all three scenes."); AssetDatabase.SaveAssets(); EditorSceneManager.OpenScene(ScenePath(GameRoot.Boot)); });
                 Debug.Log($"Gece Hattı: project built in {watch.Elapsed.TotalSeconds:0} s. Press Play in the Bootstrap scene.");
             }
+            catch (HdrpRepair.NotReadyException e) { Debug.LogError($"Gece Hattı: nothing was built, because HDRP is not ready ('{step}'). {e.Message}\nThen run Gece Hattı > Repair HDRP and Rebuild Project."); return false; }
             catch (Exception e) { Debug.LogError($"Gece Hattı: the build stopped at '{step}'. Fix the cause below, then run Gece Hattı > Build Project."); Debug.LogException(e); return false; }
             finally { EditorUtility.ClearProgressBar(); }
             if (restart && !Application.isBatchMode && EditorUtility.DisplayDialog("Gece Hattı", "The new Input System was switched on. The editor has to restart once before keyboard and gamepad work.", "Restart now", "Later")) EditorApplication.OpenProject(Directory.GetCurrentDirectory());

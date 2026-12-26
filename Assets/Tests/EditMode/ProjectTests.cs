@@ -24,6 +24,18 @@ namespace GeceHatti.Tests
         }
 
         [Test]
+        public void HdrpHasAllItsResources() { var wrong = HdrpRepair.Problems(); Assert.IsEmpty(wrong, string.Join("\n", wrong)); }
+
+        [Test]
+        public void HdrpStarts() => Assert.DoesNotThrow(HdrpRepair.StartPipeline);
+
+        [Test]
+        public void EveryQualityLevelHasFullShadows()
+        {
+            int before = QualitySettings.GetQualityLevel(); try { for (int i = 0; i < 4; i++) { QualitySettings.SetQualityLevel(i, false); Assert.AreEqual(ShadowQuality.All, QualitySettings.shadows, QualitySettings.names[i]); } } finally { QualitySettings.SetQualityLevel(before, false); }
+        }
+
+        [Test]
         public void SelfCheckPasses() { var items = SelfCheck.Run(); foreach (var i in items) Assert.IsTrue(i.ok, SelfCheck.Report(items)); }
 
         [Test]

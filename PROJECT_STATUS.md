@@ -23,6 +23,7 @@ Last updated 2026-12-26.
 
 ## Not verified
 
+- The HDRP repair described in "Black Game view"
 - A clean open in Unity, the project builder, a player build and playing. See "First open" below
 - Everything visual in HDRP: exposure, bloom, reflections, fog, materials, UI layout
 - Frame rate at any quality level
@@ -43,6 +44,25 @@ The first open in Unity reported Console errors. Their text is not recorded here
 
 Earlier versions of this file claimed 0 compile errors before the first row was fixed. That was wrong for the test assembly: the compile check was given its references by hand. It now reads them from the `.asmdef` files.
 
+## Black Game view
+
+Reported from Unity 6000.3.31f1. The cause below is read from Unity's and HDRP's source. The repair has not been run in Unity.
+
+1. HDRP `.shadergraph` package files were in Unity's import cache without a shader in them. That is what `Host type is not matching any asset type` means. The files themselves are fine: every resource path that HDRP 17.3.0 asks for exists in the package.
+2. Unity fills HDRP's resource groups field by field and stops a whole group at the first file that fails. In the runtime shader group `DefaultFogVolume.shadergraph` comes before `EncodeBC6H.compute`, so the latter stayed empty in the HDRP Global Settings asset.
+3. The `HDRenderPipeline` constructor asserts on that empty field. No pipeline exists, so nothing is drawn.
+4. The project builder did not check any of this, and it wrote the build list only as its last step. A failure on the way left the scenes out.
+
+Why the import cache was wrong is not proven. The likely reason is the compile error in the next section: Unity cannot load the Shader Graph importer while scripts fail to compile. The repair prints which importer produced each damaged file, which settles it.
+
+| Change | Where |
+|---|---|
+| Check, import again, fill or recreate the global settings, start the pipeline | `Assets/Editor/HdrpRepair.cs` |
+| Menu command, builder waits for a working HDRP, scenes listed after each one is built | `Assets/Editor/ProjectBuilder.cs` |
+| Full shadows, distance shadowmask and high quality lightmap encoding | `Assets/Editor/ProjectSetup.cs` |
+| The self-check tests that the pipeline runs, not only that an asset is assigned | `SelfCheck.cs`, `BootScene.cs` |
+| Tests for HDRP resources and pipeline start, and a Play mode test that fails on a black picture | `Assets/Tests` |
+
 ## Milestones
 
 "Written" means the code and data exist and pass the checks above.
@@ -60,7 +80,7 @@ Earlier versions of this file claimed 0 compile errors before the first row was 
 
 ## Remaining
 
-1. Open again in Unity, let the builder run and fix whatever the Console still shows
+1. In Unity run **Gece Hattı > Repair HDRP and Rebuild Project**, press Play in Bootstrap and fix whatever the Console still shows
 2. Run the test assemblies and the manual checklist in the README
 3. Tune exposure, neon and lamp brightness on a real display
 4. Profile Low on a mid-range PC, then set the lamp, shadow and traffic budgets in `QualityManager`

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
@@ -18,7 +19,7 @@ namespace GeceHatti.EditorTools
             PlayerSettings.companyName = "Gece Hatti"; PlayerSettings.productName = "Gece Hatti"; PlayerSettings.bundleVersion = "0.1.0"; PlayerSettings.runInBackground = false; PlayerSettings.gcIncremental = true; PlayerSettings.defaultScreenWidth = 1920; PlayerSettings.defaultScreenHeight = 1080; PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true; PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Standalone, ApiCompatibilityLevel.NET_Standard);
             if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
             bool restart = false; var ps = Ed.Settings("PlayerSettings", "ProjectSettings"); var input = ps.FindProperty("activeInputHandler"); if (input != null && input.intValue == 0) { input.intValue = 1; ps.ApplyModifiedPropertiesWithoutUndo(); restart = true; }
-            Layers(); Physics.gravity = new Vector3(0f, -9.81f, 0f); Quality(); AssetDatabase.SaveAssets(); return restart;
+            Layers(); Physics.gravity = new Vector3(0f, -9.81f, 0f); Quality(); Lightmaps(); AssetDatabase.SaveAssets(); return restart;
         }
 
         private static void Layers()
@@ -33,11 +34,23 @@ namespace GeceHatti.EditorTools
             for (int i = 0; i < 4; i++)
             {
                 var l = levels.GetArrayElementAtIndex(i); void Int(string n, int v) { var p = l.FindPropertyRelative(n); if (p != null) p.intValue = v; } void Num(string n, float v) { var p = l.FindPropertyRelative(n); if (p != null) p.floatValue = v; }
-                l.FindPropertyRelative("name").stringValue = Names[i]; l.FindPropertyRelative("customRenderPipeline").objectReferenceValue = assets[i]; Int("vSyncCount", 1); Int("anisotropicTextures", i == 0 ? 1 : 2); Int("globalTextureMipmapLimit", i == 0 ? 1 : 0); Num("lodBias", new[] { 0.7f, 1f, 1.3f, 1.8f }[i]); Int("maximumLODLevel", 0);
+                l.FindPropertyRelative("name").stringValue = Names[i]; l.FindPropertyRelative("customRenderPipeline").objectReferenceValue = assets[i]; Int("vSyncCount", 1); Int("shadows", (int)ShadowQuality.All); Int("shadowmaskMode", (int)ShadowmaskMode.DistanceShadowmask); Int("anisotropicTextures", i == 0 ? 1 : 2); Int("globalTextureMipmapLimit", i == 0 ? 1 : 0); Num("lodBias", new[] { 0.7f, 1f, 1.3f, 1.8f }[i]); Int("maximumLODLevel", 0);
             }
             // A new project starts with six levels and platform defaults that point past the four kept here.
             var defaults = q.FindProperty("m_PerPlatformDefaultQuality"); if (defaults != null) foreach (SerializedProperty p in defaults) { var level = p.FindPropertyRelative("second"); if (level != null && level.intValue > 3) level.intValue = 2; }
             q.FindProperty("m_CurrentQuality").intValue = 2; q.ApplyModifiedPropertiesWithoutUndo(); QualitySettings.SetQualityLevel(2, true);
+        }
+
+        /// <summary>
+        /// HDRP expects high quality lightmap encoding on every platform. Unity has no public call for it, so this uses the one the HDRP Wizard uses.
+        /// </summary>
+        private static void Lightmaps()
+        {
+            const BindingFlags any = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic; var get = typeof(PlayerSettings).GetMethod("GetLightmapEncodingQualityForPlatform", any); var set = typeof(PlayerSettings).GetMethod("SetLightmapEncodingQualityForPlatform", any);
+            if (get == null || set == null) { Debug.LogWarning("Gece Hattı: set Project Settings > Player > Lightmap Encoding to High Quality by hand."); return; }
+            object high = System.Enum.ToObject(set.GetParameters()[1].ParameterType, 2); bool changed = false;
+            foreach (var t in new[] { BuildTarget.StandaloneWindows, BuildTarget.StandaloneWindows64, BuildTarget.StandaloneLinux64, BuildTarget.StandaloneOSX, BuildTarget.Android, BuildTarget.iOS, BuildTarget.Switch, BuildTarget.Switch2, BuildTarget.WSAPlayer }) if (!Equals(get.Invoke(null, new object[] { t }), high)) { set.Invoke(null, new[] { t, high }); changed = true; }
+            if (changed) typeof(Lightmapping).GetMethod("OnUpdateLightmapEncoding", any)?.Invoke(null, new object[] { BuildPipeline.GetBuildTargetGroup(EditorUserBuildSettings.activeBuildTarget) });
         }
 
         private static HDRenderPipelineAsset Pipeline(int i)
