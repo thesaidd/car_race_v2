@@ -15,18 +15,33 @@ Last updated 2026-12-26.
 
 ## Verified
 
-- All C# assemblies compile with 0 errors and 0 warnings against Unity's public 6000.3 sources (engine reference, HDRP and Core RP from the 6000.3 branch, Input System)
-- `Effect.shader` compiles in both stages with DXC against the HDRP includes
+- All five C# assemblies compile with 0 errors and 0 warnings against Unity's public 6000.3 sources (engine reference, HDRP and Core RP from the 6000.3 branch, Input System), each with only the references its `.asmdef` declares
+- `Effect.shader` compiles in both stages, with and without GPU instancing, with DXC against the HDRP includes
+- `GeceHatti.uss` passes Unity's own style sheet importer, run outside the editor
 - 133 headless checks pass: acceleration, braking, cornering and drifting of each car in each handling mode; AI laps in dry and wet; race, parking and save rules; traffic; police pursuit
 - Models re-import into Blender with the right scale and direction
 
 ## Not verified
 
-- Opening, building or playing the project in Unity
+- A clean open in Unity, the project builder, a player build and playing. See "First open" below
 - Everything visual in HDRP: exposure, bloom, reflections, fog, materials, UI layout
 - Frame rate at any quality level
 - How the driving feels, how the audio sounds, and any gamepad or wheel hardware
 - The EditMode and PlayMode tests compile (with a stub for the Unity test attribute) but have never run
+
+## First open
+
+The first open in Unity reported Console errors. Their text is not recorded here, so the fixes below come from checking the project against Unity's source.
+
+| Problem | Effect | State |
+|---|---|---|
+| The EditMode test assembly used HDRP types without referencing HDRP | Compile errors `CS0234` and `CS0246` in `ProjectTests.cs`. Unity then loads no editor code, so the project builder and the menu are missing | Fixed |
+| The builder read settings files that may not be on disk yet | The builder could stop at its first step | Fixed |
+| Default quality levels pointed past the four levels the builder keeps | A player could start at an invalid quality level | Fixed |
+| Imported car models could keep a second LOD group while being assembled | Possible warnings during the build | Fixed |
+| A prop that was knocked over and reset ignored the car that hit it | The same car drove through it afterwards | Fixed |
+
+Earlier versions of this file claimed 0 compile errors before the first row was fixed. That was wrong for the test assembly: the compile check was given its references by hand. It now reads them from the `.asmdef` files.
 
 ## Milestones
 
@@ -45,7 +60,7 @@ Last updated 2026-12-26.
 
 ## Remaining
 
-1. Open in Unity, run the builder and fix what the first open shows
+1. Open again in Unity, let the builder run and fix whatever the Console still shows
 2. Run the test assemblies and the manual checklist in the README
 3. Tune exposure, neon and lamp brightness on a real display
 4. Profile Low on a mid-range PC, then set the lamp, shadow and traffic budgets in `QualityManager`

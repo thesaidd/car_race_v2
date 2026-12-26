@@ -2,7 +2,7 @@
 
 Night street racing for Windows PC. Unity 6 (6000.3 LTS), HDRP, C#. The city is called Neon Merkez. In-game text is Turkish.
 
-> **State of testing:** the project was written on a machine without a Unity editor. The C# compiles against Unity's published 6000.3 sources and the driving, AI, police and rules pass headless tests, but the project **has not been opened or played in Unity yet**. Use the checklist below on first open. Details are in [PROJECT_STATUS.md](PROJECT_STATUS.md).
+> **State of testing:** the project was written on a machine without a Unity editor. The C# compiles against Unity's published 6000.3 sources and the driving, AI, police and rules pass headless tests. The first open in Unity reported Console errors. A compile error that would cause them is fixed, but **nobody has confirmed a clean open or a play session yet**. Use the checklist below. Details are in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## First run
 
@@ -13,6 +13,13 @@ Night street racing for Windows PC. Unity 6 (6000.3 LTS), HDRP, C#. The city is 
 5. The project builder then starts by itself. It creates the HDRP quality assets, materials, prefabs, audio mixer and the three scenes. If the scenes do not appear, run **Gece Hattı > Build Project**.
 6. When the Console says `project built`, the `Bootstrap` scene is open. Press **Play**.
 7. Commit the new `.meta` files, `Assets/Generated`, `Assets/Scenes`, `ProjectSettings` and `Packages/packages-lock.json`.
+
+### If the first open fails
+
+- **Unity offers Safe Mode, or the `Gece Hattı` menu is missing:** a script did not compile. Unity then runs none of the project's editor code, so no scenes, prefabs or materials are created. Start with the first red line in the Console, because later ones often follow from it.
+- **The Console says `the build stopped at '...'`:** the scripts compiled, but the builder failed at that step. The red line below it gives the cause. After the fix, run **Gece Hattı > Build Project**.
+- **The full log** is `%LOCALAPPDATA%\Unity\Editor\Editor.log`, also under **Open Editor Log** in the Console window's menu.
+- **Harmless:** the HDRP Wizard window at start, which can be closed, and a yellow line saying that the `HDRP Global Settings Asset` has been created for you.
 
 Do not edit the generated scenes by hand. **Build Project** overwrites them. Change the builders in `Assets/Editor` instead.
 

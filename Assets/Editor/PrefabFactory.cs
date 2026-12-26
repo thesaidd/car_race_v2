@@ -23,7 +23,7 @@ namespace GeceHatti.EditorTools
             foreach (var spec in new[] { CarCatalog.Poyraz, CarCatalog.Lodos, CarCatalog.Karayel, CarCatalog.Police, CarCatalog.Sedan, CarCatalog.Van })
             {
                 bool police = spec.id == "polis"; string file = police ? "poyraz_gt" : spec.id; var model = Model("Cars/" + file); if (model == null) { Debug.LogWarning($"Gece Hattı: {file}.fbx is missing. A placeholder is used for {spec.id}."); continue; }
-                var copy = Object.Instantiate(model); var rig = CarAssembler.Assemble(copy, spec, police); Object.DestroyImmediate(copy); MaterialLibrary.Assign(rig.gameObject); Check(rig, spec); list.Add(new GameAssets.CarEntry { id = spec.id, prefab = Save(rig.gameObject, "Cars") });
+                var copy = Object.Instantiate(model); foreach (var old in copy.GetComponentsInChildren<LODGroup>()) Object.DestroyImmediate(old); var rig = CarAssembler.Assemble(copy, spec, police); Object.DestroyImmediate(copy); MaterialLibrary.Assign(rig.gameObject); Check(rig, spec); list.Add(new GameAssets.CarEntry { id = spec.id, prefab = Save(rig.gameObject, "Cars") });
             }
             return list.ToArray();
         }

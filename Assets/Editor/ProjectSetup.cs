@@ -17,24 +17,26 @@ namespace GeceHatti.EditorTools
         {
             PlayerSettings.companyName = "Gece Hatti"; PlayerSettings.productName = "Gece Hatti"; PlayerSettings.bundleVersion = "0.1.0"; PlayerSettings.runInBackground = false; PlayerSettings.gcIncremental = true; PlayerSettings.defaultScreenWidth = 1920; PlayerSettings.defaultScreenHeight = 1080; PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true; PlayerSettings.SetApiCompatibilityLevel(NamedBuildTarget.Standalone, ApiCompatibilityLevel.NET_Standard);
             if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
-            bool restart = false; var ps = Ed.Settings("ProjectSettings"); var input = ps.FindProperty("activeInputHandler"); if (input != null && input.intValue == 0) { input.intValue = 1; ps.ApplyModifiedPropertiesWithoutUndo(); restart = true; }
+            bool restart = false; var ps = Ed.Settings("PlayerSettings", "ProjectSettings"); var input = ps.FindProperty("activeInputHandler"); if (input != null && input.intValue == 0) { input.intValue = 1; ps.ApplyModifiedPropertiesWithoutUndo(); restart = true; }
             Layers(); Physics.gravity = new Vector3(0f, -9.81f, 0f); Quality(); AssetDatabase.SaveAssets(); return restart;
         }
 
         private static void Layers()
         {
-            var tags = Ed.Settings("TagManager"); var layers = tags.FindProperty("layers"); layers.GetArrayElementAtIndex(GeceHatti.Layers.Vehicle).stringValue = "Vehicle"; layers.GetArrayElementAtIndex(GeceHatti.Layers.Prop).stringValue = "Prop"; tags.ApplyModifiedPropertiesWithoutUndo();
+            var tags = Ed.Settings("TagManager", "TagManager"); var layers = tags.FindProperty("layers"); layers.GetArrayElementAtIndex(GeceHatti.Layers.Vehicle).stringValue = "Vehicle"; layers.GetArrayElementAtIndex(GeceHatti.Layers.Prop).stringValue = "Prop"; tags.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void Quality()
         {
             var assets = new HDRenderPipelineAsset[4]; for (int i = 0; i < 4; i++) assets[i] = Pipeline(i); GraphicsSettings.defaultRenderPipeline = assets[2];
-            var q = Ed.Settings("QualitySettings"); var levels = q.FindProperty("m_QualitySettings"); levels.arraySize = 4;
+            var q = Ed.Settings("QualitySettings", "QualitySettings"); var levels = q.FindProperty("m_QualitySettings"); levels.arraySize = 4;
             for (int i = 0; i < 4; i++)
             {
                 var l = levels.GetArrayElementAtIndex(i); void Int(string n, int v) { var p = l.FindPropertyRelative(n); if (p != null) p.intValue = v; } void Num(string n, float v) { var p = l.FindPropertyRelative(n); if (p != null) p.floatValue = v; }
                 l.FindPropertyRelative("name").stringValue = Names[i]; l.FindPropertyRelative("customRenderPipeline").objectReferenceValue = assets[i]; Int("vSyncCount", 1); Int("anisotropicTextures", i == 0 ? 1 : 2); Int("globalTextureMipmapLimit", i == 0 ? 1 : 0); Num("lodBias", new[] { 0.7f, 1f, 1.3f, 1.8f }[i]); Int("maximumLODLevel", 0);
             }
+            // A new project starts with six levels and platform defaults that point past the four kept here.
+            var defaults = q.FindProperty("m_PerPlatformDefaultQuality"); if (defaults != null) foreach (SerializedProperty p in defaults) { var level = p.FindPropertyRelative("second"); if (level != null && level.intValue > 3) level.intValue = 2; }
             q.FindProperty("m_CurrentQuality").intValue = 2; q.ApplyModifiedPropertiesWithoutUndo(); QualitySettings.SetQualityLevel(2, true);
         }
 

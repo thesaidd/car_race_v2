@@ -29,7 +29,14 @@ namespace GeceHatti.EditorTools
 
         public static Texture2D Tex(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Textures/{name}.png");
 
-        /// <summary>Opens a ProjectSettings file for editing through Unity's own serializer.</summary>
-        public static SerializedObject Settings(string file) => new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/" + file + ".asset")[0]);
+        /// <summary>Opens a project settings object for editing through Unity's own serializer.</summary>
+        public static SerializedObject Settings(string type, string file)
+        {
+            // On a first open the file may not be on disk yet, so ask the editor for the live object before looking at the path.
+            Object o = Unsupported.GetSerializedAssetInterfaceSingleton(type);
+            if (o == null) foreach (var a in AssetDatabase.LoadAllAssetsAtPath($"ProjectSettings/{file}.asset")) if (a != null) { o = a; break; }
+            if (o == null) throw new System.InvalidOperationException($"ProjectSettings/{file}.asset could not be opened.");
+            return new SerializedObject(o);
+        }
     }
 }
