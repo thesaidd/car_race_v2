@@ -6,7 +6,7 @@ namespace GeceHatti
     /// <summary>Engine, turbo, nitro and tyre sound of one car. Three engine loops are crossfaded by revs and shaped by load.</summary>
     public sealed class CarAudio : MonoBehaviour
     {
-        private Vehicle _car; private bool _full, _nitro; private float _turbo, _load, _rpm, _scrape; private int _backfires;
+        private Vehicle _car; private bool _full, _nitro; private float _turbo, _load, _rpm; private int _backfires;
         private AudioSource _idle, _low, _high, _turboLoop, _skid, _roll, _wet, _nitroLoop, _siren; private float _highRpm = 6200f;
         /// <summary>1 = heard from inside the cabin.</summary>
         public static float Cabin;

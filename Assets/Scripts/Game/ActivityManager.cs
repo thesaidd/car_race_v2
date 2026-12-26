@@ -11,7 +11,7 @@ namespace GeceHatti
     /// <summary>Starts, runs and scores the three activities, and shows their markers in free roam.</summary>
     public sealed class ActivityManager : MonoBehaviour
     {
-        private sealed class Rival { public Vehicle car; public AiDriver ai; public RaceEntry entry; public float bias = 1f; public int frame; }
+        private sealed class Rival { public Vehicle car; public AiDriver ai; public RaceEntry entry; public float bias = 1f; }
 
         public Activity Current { get; private set; }
         public RaceSession Session { get; private set; }
