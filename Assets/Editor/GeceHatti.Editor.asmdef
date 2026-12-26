@@ -1,0 +1,17 @@
+{
+    "name": "GeceHatti.Editor",
+    "rootNamespace": "GeceHatti.EditorTools",
+    "references": [
+        "GeceHatti.Core",
+        "GeceHatti.Game",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

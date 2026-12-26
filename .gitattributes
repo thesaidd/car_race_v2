@@ -1,0 +1,16 @@
+* text=auto
+*.cs text diff=csharp
+*.shader text
+*.uss text
+*.tss text
+*.meta text eol=lf
+*.unity text eol=lf merge=unityyamlmerge
+*.prefab text eol=lf merge=unityyamlmerge
+*.asset text eol=lf merge=unityyamlmerge
+*.mat text eol=lf merge=unityyamlmerge
+*.png binary
+*.fbx binary
+*.wav binary
+*.blend binary
+*.kra binary
+*.aup3 binary

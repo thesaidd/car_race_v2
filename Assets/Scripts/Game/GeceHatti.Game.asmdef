@@ -1,0 +1,16 @@
+{
+    "name": "GeceHatti.Game",
+    "rootNamespace": "GeceHatti",
+    "references": [
+        "GeceHatti.Core",
+        "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}
