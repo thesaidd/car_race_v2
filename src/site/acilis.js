@@ -12,7 +12,7 @@
     const o = r.body.getReader(); let b = new Uint8Array(boy), n = 0; for (;;) { const { done, value: v } = await o.read(); if (done) break; if (n + v.length > b.length) { const y = new Uint8Array((n + v.length) * 2); y.set(b.subarray(0, n)); b = y; } b.set(v, n); n += v.length; in_ += v.length; yaz(); } return b.subarray(0, n);
   };
   Promise.all(DOSYALAR.map(async d => { const b = await indir(d); if (d[0].endsWith('.bin')) (window.__hazir ||= {})[d[0]] = b; })).then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = DOSYALAR[0][0]; s.onload = ok; s.onerror = no; document.body.append(s); })).then(() => {
-    oku(() => sessionStorage.removeItem('lapa-tekrar')); if (window.isSecureContext && navigator.serviceWorker) navigator.serviceWorker.register('./sw.js').catch(() => {}); // çevrimdışı açılma
+    oku(() => sessionStorage.removeItem('lapa-tekrar')); if (window.isSecureContext && navigator.serviceWorker) navigator.serviceWorker.register('./sw.js').then(r => r.active && r.update()).catch(() => {}); // çevrimdışı açılma; dönen oyuncuda yeni sürüm denetlenir
   }).catch(e => { // yeni sürüm yayınlanırken eski sayfa açık kalmış olabilir: bir kez kendiliğinden yenile
     console.warn(e); if (navigator.onLine !== false && oku(() => sessionStorage['lapa-tekrar'] ? null : (sessionStorage['lapa-tekrar'] = '1'))) location.reload(); else { oku(() => sessionStorage.removeItem('lapa-tekrar')); sorun(1); }
   });
