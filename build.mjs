@@ -1,7 +1,7 @@
 // Tek dosyalık oyun üretir: dist/index.html (çift tıklayınca açılır, sunucu gerekmez)
 import { build } from 'esbuild'; import { readFile, writeFile, mkdir, stat } from 'node:fs/promises'; import { createServer } from 'node:http';
 async function make() {
-  const o = { bundle: true, write: false, minify: true, target: 'es2022', loader: { '.woff2': 'dataurl', '.jpg': 'dataurl' }, legalComments: 'none' };
+  const o = { bundle: true, write: false, minify: true, target: 'es2022', loader: { '.woff2': 'dataurl', '.jpg': 'dataurl', '.webp': 'dataurl', '.bin': 'binary' }, legalComments: 'none' };
   const [js, css, html] = await Promise.all([build({ ...o, entryPoints: ['src/main.js'], format: 'iife' }), build({ ...o, entryPoints: ['src/style.css'] }), readFile('src/index.html', 'utf8')]);
   const out = html.replace('/*CSS*/', () => css.outputFiles[0].text).replace('/*JS*/', () => js.outputFiles[0].text.replaceAll('</script', '<\\/script')); await mkdir('dist', { recursive: true }); await writeFile('dist/index.html', out); return out;
 }

@@ -13,7 +13,7 @@ export function snowy(m, amt = 1, lo = 0.42) {
 }
 const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); fn(g, w, h); return c; };
 const T = (c, rep = true, srgb = true) => { const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-function bump(hf, N = 256, k = 2) { const h = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) h[j * N + i] = hf(i / N, j / N); const d = new Uint8Array(N * N * 4);
+export function bump(hf, N = 256, k = 2) { const h = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) h[j * N + i] = hf(i / N, j / N); const d = new Uint8Array(N * N * 4);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (h[j * N + (i + N - 1) % N] - h[j * N + (i + 1) % N]) * k, y = (h[((j + N - 1) % N) * N + i] - h[((j + 1) % N) * N + i]) * k, l = Math.hypot(x, y, 1); d.set([127.5 + 127.5 * x / l, 127.5 + 127.5 * y / l, 127.5 + 127.5 / l, 255], (j * N + i) * 4); }
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
 const sidingN = () => bump((u, v) => { const y = (v * 6) % 1; return (y > 0.93 ? -1.2 : (1 - y) * 0.5) + 0.12 * vnoise(u * 8, v * 128, 128, 3); }, 256, 1.6);
