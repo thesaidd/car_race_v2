@@ -7,12 +7,13 @@ import { M } from './mats.js';
 import * as P from './props.js';
 import { Human } from '../actors/human.js';
 import { Model, tekParca } from '../actors/arac.js';
+import { TIMES } from './sky.js';
 const PI = Math.PI;
 export const heading = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
 const ARABA = { sedan: { w: 1.8, l: 4.5, z: -0.19 }, suv: { w: 1.86, l: 4.38, z: -0.09 }, van: { w: 1.95, l: 4.95, z: -0.19 } };
 export class World {
   constructor(game, def, o) {
-    this.g = game; this.def = def; this.scene = new THREE.Group(); game.scene.add(this.scene); this.boxes = []; this.circles = []; this.lamps = []; this.anims = []; this.objGeo = []; this.smokes = []; this.araclar = []; P.seed(def.seed || 1);
+    this.g = game; this.def = def; this.o = o; this.scene = new THREE.Group(); game.scene.add(this.scene); this.boxes = []; this.circles = []; this.lamps = []; this.anims = []; this.objGeo = []; this.smokes = []; this.araclar = []; P.seed(def.seed || 1);
     const f = this.field = new SnowField({ loose: 1.15, pack: 0.6, slump: Math.max(0.3, 1.35 * def.depth * o.depth), lip: Math.min(0.42, 0.55 * def.depth * o.depth), ...def.field }); this.ground = def.ground || (() => 0); const dp = def.depth * o.depth, dr = def.drift ?? 0.35; this.depthFn = (x, z) => dp * (1 - dr / 2 + dr * fbm(x * 0.16 + 50, z * 0.16 + 50, 4)) * (def.fresh ? def.fresh(x, z) : 1); f.groomGoal = !!def.groom;
     for (let j = 0, c = 0; j < f.nz; j++) for (let i = 0; i < f.nx; i++, c++) f.G[c] = this.ground(f.x0 + (i + 0.5) * f.cell, f.z0 + (j + 0.5) * f.cell);
     this.B = new Builder(); def.build(this, o); if (this.objGeo.length) raster(f, this.objGeo); for (const b of this.boxes) if (b.solid) this.fillSolid(b);
@@ -39,7 +40,12 @@ export class World {
     const g = tekParca(kind), p = g.attributes.position, ix = g.index.array, a = new Float32Array(ix.length * 3), v = new THREE.Vector3(); for (let i = 0; i < ix.length; i++) v.fromBufferAttribute(p, ix[i]).applyMatrix4(k.matrixWorld).toArray(a, i * 3); this.objGeo.push({ attributes: { position: new THREE.BufferAttribute(a, 3) } }); this.box(x + Math.sin(ry) * s.z, z + Math.cos(ry) * s.z, s.w, s.l - 0.1, ry);
   }
   house(x, z, ry, o) { this.B.at(x, this.y(x, z), z, ry, () => P.house(this.B, o)); const w = o.w || 9, d = o.d || 7.5; this.box(x, z, w + 0.1, d + 0.1, ry, true); const s = Math.sin(ry), c = Math.cos(ry), dx = o.doorX ?? -1.5; this.light(x + dx * c + (d / 2 + 0.6) * s, this.y(x, z) + 2.1, z - dx * s + (d / 2 + 0.6) * c, 0xffc080, 7); this.smokes.push([x + w * 0.28 * c - d * 0.12 * s, this.y(x, z) + (o.floors === 2 ? 5.6 : 3) + d / 2 * 0.7 + 1.2, z - w * 0.28 * s - d * 0.12 * c]); }
-  pines(n, test, h, shadow = true) { P.pines(this.scene, P.forest((x, z) => this.y(x, z) + Math.min(0.4, this.depthFn(x, z) * 0.5), { n, test, h }), shadow); }
+  // oyuncu alandan çıkamaz: uzaktaki ağaçlar yarı ayrıntıyla, gölgesi alana düşmeyenler gölgesiz çizilir
+  pines(n, test, h, shadow = true) {
+    const f = this.field, L = P.forest((x, z) => this.y(x, z) + Math.min(0.4, this.depthFn(x, z) * 0.5), { n, test, h }), t = TIMES[this.o.time] || TIMES.sabah, el = t.el * PI / 180, az = t.az * PI / 180, uz = (x, z) => Math.hypot(Math.max(0, f.x0 - x, x - f.x0 - f.w), Math.max(0, f.z0 - z, z - f.z0 - f.d)), G = [[], [], [], []];
+    for (const a of L) { const [x, , z, b] = a, k = b / Math.tan(el); let yakin = 1e9; for (let i = 0; i <= 8; i++) yakin = Math.min(yakin, uz(x - Math.sin(az) * k * i / 8, z - Math.cos(az) * k * i / 8)); G[(uz(x, z) > 42 ? 2 : 0) + (shadow && yakin < 9 ? 1 : 0)].push(a); }
+    G.forEach((l, i) => P.pines(this.scene, l, i % 2 === 1, i > 1));
+  }
   // görev bitince ortaya çıkan canlılar
   mover(kind, path, speed, o = {}) { let t = -(o.delay || 0) * speed, obj, H, m, tek, yol = 0; if (kind === 'human') { H = new Human(o.color || 0x3f6f9f, { tarz: this.kisiN = (this.kisiN ?? -1) + 1 }); H.kar.value = 0.25; obj = H.root; if (o.ski) H.kayak(['blue', 'yellow', 'green', 'red'][this.kisiN % 4]); if (o.paten) H.patenler(); } else if (kind === 'plane') { obj = new THREE.Group(); const B = new Builder(); plane(B); B.build(obj); } else { m = new Model(kind, { renk: { govde: o.color || '#a33b2a' }, kir: [0.9, 1.0, 0.25, 0.8] }); tek = m.tekerler(); obj = m.k; m.yak('far', 1); m.yak('gunduz', 1); m.yak('islamba', 0.6); m.yak('stop', 0.7); m.yak('fren', 0.6); m.yak('sinyal', 0.03); m.yak('geri', 0.02); this.araclar.push(m); } obj.visible = false; this.scene.add(obj); const L = o.len; this.movers.push(dt => { t += dt * speed; if (t < 0 || (t > L && !o.loop)) { obj.visible = false; return; } obj.visible = true; const a = path(t), b = path(t + 0.3); const f = this.field; const y = a[2] ?? (f.inside(a[0], a[1]) ? f.ground(a[0], a[1]) + f.height(a[0], a[1]) * (o.ski ? 1 : 0.5) + (o.paten ? 0.05 : 0) : this.y(a[0], a[1]) + 0.2); obj.position.set(a[0], y, a[1]); obj.rotation.set(a[3] ?? 0, heading(a, b), 0, 'YXZ'); if (m) { m.zemin(y); for (const w of tek) w.s.rotation.x += dt * speed / w.rad; } if (H) { H.tuy = this.g.q.lod > 0.7 && this.g.camera.position.distanceTo(obj.position) < 22; if (o.ski) { H.lean = 0.5; H.crouch = 0.9; H.pose(dt, { speed: 0, ski: true, grips: H.bt[0], axes: H.bt[1] }); } else if (o.paten) { H.lean = 0.42; H.crouch = 0.42; H.pose(dt, { speed: 1.3, paten: true }); } else H.pose(dt, { speed }); } }); }
   update(dt, cam) { for (const a of this.anims) a(dt); for (const m of this.movers) m(dt); if (Math.random() < dt * 5) for (const s of this.smokes) if (Math.random() < 0.6 && cam.position.distanceTo({ x: s[0], y: s[1], z: s[2] }) < 60) this.g.parts.puff(s[0], s[1], s[2], (Math.random() - 0.5) * 0.3, 1.1, (Math.random() - 0.5) * 0.3, 0.6, 5, 0.09); }

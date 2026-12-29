@@ -165,7 +165,7 @@ export class Terrain {
       for (let j = j0; j < j0 + h; j++) for (let c = j * nx + i0, e = c + w; c < e; c++) { b[k++] = H[c]; b[k++] = P[c]; b[k++] = W[c]; b[k++] = R[c]; }
       gl.texSubImage2D(gl.TEXTURE_2D, 0, i0, j0, w, h, gl.RGBA, gl.FLOAT, b); }
   }
-  update(cam, q = 1) { const s = this.f.cell / q; for (const m of this.chunks) { const d = Math.max(0, m.userData.c.distanceTo(cam.position) - C * 0.7 * this.f.cell) / s; m.geometry = this.lod[d < 170 ? 0 : d < 420 ? 1 : d < 1000 ? 2 : 3]; } this.upload(); }
+  update(cam, q = 1) { const s = this.f.cell * q; for (const m of this.chunks) { const d = Math.max(0, m.userData.c.distanceTo(cam.position) - C * 0.7 * this.f.cell) / s; m.geometry = this.lod[d < 170 ? 0 : d < 420 ? 1 : d < 1000 ? 2 : 3]; } this.upload(); }
   dispose() { this.tSnow.dispose(); this.tGround.dispose(); this.tKay.dispose(); this.tSplat.dispose(); this.tDecal.dispose(); this.mat.dispose(); this.mat2.dispose(); this.mat3.dispose(); this.lod.forEach(g => g.dispose()); this.group.traverse(o => o.geometry?.dispose()); }
 }
 // Nesnelerin ve duvarların çevresi: maskeler, taşırılmış üst yüzey ve kar kayması (bkz. PARS)

@@ -1,0 +1,9 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Olcek } from '../src/game/olcek.js';
+// sahte cihaz: işlem süresi = sabit + piksel payı; ekran hz'e kilitli
+const cihaz = (o, { sabit, piksel, hz = 60, en = 1 / hz }, pencere = 60) => { let hafif = false, son = 0; const iz = []; for (let p = 0; p < pencere; p++) for (let i = 0; i < 70; i++) { const is = (sabit + piksel * o.k * o.k) * (hafif ? 0.5 : 1), kare = Math.max(en, Math.ceil(is * hz - 1e-6) / hz); son = kare; const r = o.ekle(kare, hafif); if (r === 'hafif') hafif = true; if (r) iz.push(+o.k.toFixed(2)); } return { k: o.k, kare: son, hafif, iz }; };
+test('güçlü cihazda çözünürlük tavana çıkar', () => { const r = cihaz(new Olcek(0.55, 1.9), { sabit: 0.002, piksel: 0.002 }); assert.equal(r.k, 1.9); assert.ok(r.kare < 0.017); });
+test('sınırda cihaz 60 karede kalan en yüksek basamağı bulur ve orada durur', () => { const o = new Olcek(0.55, 1.9), r = cihaz(o, { sabit: 0.004, piksel: 0.008 }); assert.ok(r.kare < 0.017, 'akıcı'); assert.ok(r.k > 1 && r.k < 1.27, String(r.k)); assert.ok(r.iz.length < 8, 'sallanmaz: ' + r.iz); });
+test('yavaş ekran kartında çözünürlük iner', () => { const r = cihaz(new Olcek(0.55, 1.9), { sabit: 0.003, piksel: 0.022 }); assert.ok(r.k < 0.8); assert.ok(r.kare < 0.017); });
+test('pil tasarrufu 30 kareye kilitlerse netlik korunur', () => { const r = cihaz(new Olcek(0.55, 1.9), { sabit: 0.004, piksel: 0.004, en: 1 / 30 }); assert.ok(r.k >= 0.97, String(r.k)); });
+test('işlemci yetmiyorsa hafif kaliteye geçilir', () => { const r = cihaz(new Olcek(0.55, 1.6), { sabit: 0.031, piksel: 0.004 }); assert.equal(r.hafif, true); });
+test('120 Hz ekranda akıcılık çözünürlüğe kurban edilmez', () => { const r = cihaz(new Olcek(0.55, 1.9), { sabit: 0.002, piksel: 0.0045, hz: 120 }); assert.ok(r.kare < 0.009, String(r.kare)); assert.ok(r.k >= 1); });
