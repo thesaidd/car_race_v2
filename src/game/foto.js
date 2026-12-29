@@ -7,6 +7,7 @@ const clamp = THREE.MathUtils.clamp, blob = c => new Promise((ok, no) => c.toBlo
 export class Foto {
   constructor(g) { this.g = g; this.y = new Yorunge(g.cv, () => g.state === 'foto' && !this.url); this.y.pS = [-0.12, 1.45]; }
   ac() {
+    this.izin ||= window.claude?.use?.('downloads').then(d => { this.indir = d; }, () => {}); // Claude sayfasında bağlantıyla indirme kapalıdır, kayıt onun kendi yolundan geçer
     const g = this.g, a = g.actor, Y = this.y; this.don = [g.state, g.ui.cur]; g.state = 'foto'; if (a.isWalker) a.h.head.visible = true; else a.gor.ic(false); const b = a.isWalker ? 1.75 : a.cam.h; Y.h.set(a.pos.x, a.pos.y + (a.isWalker ? 1.02 : b * 0.42), a.pos.z); const d = g.camPos.clone().sub(Y.h), r = d.length(); Y.yaw = Math.atan2(d.x, d.z); Y.pitch = clamp(Math.asin(d.y / Math.max(r, 0.1)), 0.04, 0.7); Y.rS = a.isWalker ? [1.25, 24] : [a.radius * 2 + 0.6, 60]; const v = g.camera.aspect < 1 ? 1.35 : 1; Y.rT = a.isWalker ? 3.6 * v : a.cam.d * 0.92 * v; Y.r = clamp(r, ...Y.rS); Y.birak(); this.pk = this.kr = undefined; g.world.golge?.(true); g.ui.show('foto'); this.fov = 42;
   }
   kapat() { const g = this.g; if (this.url) { this.son(); return; } this.y.birak(); [g.state] = this.don; if (g.saat === g.o.time) g.world.golge?.(false); g.camSnap = true; g.ui.show(this.don[1]); }
@@ -19,7 +20,7 @@ export class Foto {
     try {
       const gl = r.getContext(), en = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), g.agir || g.touch ? 2208 : 2880), pr = Math.max(r.getPixelRatio(), en / Math.max(w, h)), T = [cp.renderTarget1, cp.renderTarget2], ms = T.map(t => t.samples), bl = g.bloom.enabled, q = g.q; T.forEach(t => { t.samples = 4; t.dispose(); }); g.bloom.enabled = true; g.q = { ...q, fl: 1, lod: Math.max(q.lod, 1.5) }; r.setPixelRatio(pr); r.setSize(w, h, false); cp.setPixelRatio(pr); cp.setSize(w, h); g.pxh = h * pr; g.draw(0.0001);
       const c = document.createElement('canvas'); c.width = g.cv.width; c.height = g.cv.height; c.getContext('2d').drawImage(g.cv, 0, 0); T.forEach((t, i) => { t.samples = ms[i]; t.dispose(); }); g.bloom.enabled = bl; g.q = q; g.resize(); g.draw(0.0001);
-      const b = this.b = await blob(c); this.url = URL.createObjectURL(b); this.olcu = [c.width, c.height]; const d = new File([b], 'lapa-lapa.jpg', { type: 'image/jpeg' }); let py = false; try { py = !!navigator.canShare?.({ files: [d] }); } catch {} this.dosya = d; g.ui.fotoSon(this.url, py);
+      const b = this.b = await blob(c); this.url = URL.createObjectURL(b); this.olcu = [c.width, c.height]; const d = new File([b], 'lapa-lapa.jpg', { type: 'image/jpeg' }); let py = false; try { py = !!navigator.canShare?.({ files: [d] }); } catch {} this.dosya = d; g.ui.fotoSon(this.url, py); document.getElementById('fkay').onclick = e => { if (!this.indir) return; e.preventDefault(); this.indir.save({ filename: 'lapa-lapa.jpg', data: this.b }).catch(() => {}); };
     } catch (e) { console.warn(e); g.resize(); g.ui.toast(M('Fotoğraf çekilemedi.'), 3); } this.mes = false;
   }
   paylas() { navigator.share({ files: [this.dosya], title: 'Lapa Lapa' }).catch(() => {}); }
