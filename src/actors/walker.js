@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { T } from '../game/dil.js';
 import { Human, buildTool } from './human.js';
 import { damp, angDiff } from './math.js';
 import { hizala, atis, serit } from './assist.js';
@@ -72,6 +73,6 @@ export class Walker {
   startToss() { this.toss = 0.001; this.g.audio.scoop(); }
   fling() { const g = this.g, s = this.side, a = this.heading + s * 1.1, o = V(this.pos.x + Math.sin(a) * 1.05, this.y + 1.05, this.pos.z + Math.cos(a) * 1.05), b = this.heading + s * 1.45; g.parts.spray(this.carry, o, V(Math.sin(b) * 3.7, 2.5, Math.cos(b) * 3.7), 0.62, 70 + this.carry * 1100, 0.046, 0.5, 0.12); this.carry = 0; g.audio.toss(); }
   action(k) { const g = this.g; if (k === 'use' && g.save.set.oto) { this.kalk = !this.kalk; g.audio.hyd?.(); g.ui.durum(); }
-    if (k === 'yon' && (this.k === 'kurek' || this.k === 'makine')) { if (this.k === 'kurek') this.side *= -1; else this.chuteT = -(this.chuteT ?? 1.2); this.elle = this.heading; g.ui.tip(`Kar şimdi <b>${(this.k === 'kurek' ? this.side : this.chuteT) > 0 ? 'sola' : 'sağa'}</b> gidiyor`, 1.8); } if (k === 'left') { this.side = 1; this.elle = this.heading; } if (k === 'right') { this.side = -1; this.elle = this.heading; } }
+    if (k === 'yon' && (this.k === 'kurek' || this.k === 'makine')) { if (this.k === 'kurek') this.side *= -1; else this.chuteT = -(this.chuteT ?? 1.2); this.elle = this.heading; g.ui.tip(T((this.k === 'kurek' ? this.side : this.chuteT) > 0 ? 'Kar şimdi <b>sola</b> gidiyor' : 'Kar şimdi <b>sağa</b> gidiyor'), 1.8); } if (k === 'left') { this.side = 1; this.elle = this.heading; } if (k === 'right') { this.side = -1; this.elle = this.heading; } }
   dispose() { this.root.removeFromParent(); this.h.dispose(); }
 }

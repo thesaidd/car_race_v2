@@ -3,13 +3,14 @@ import { inflateSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { bump, globals } from '../world/mats.js';
 import { noiseTexture, vnoise } from '../snow/noise.js';
 import { hash } from '../snow/field.js';
-import paket from '../assets/insan/insan.bin';
+import { baytlar } from '../game/paket.js';
+import veri from '../assets/insan/insan.bin';
 import giysiA from '../assets/insan/giysiA.webp'; import giysiB from '../assets/insan/giysiB.webp';
 import tenE from '../assets/insan/ten_erkek.webp'; import tenK from '../assets/insan/ten_kadin.webp'; import gozE from '../assets/insan/goz_erkek.webp'; import gozK from '../assets/insan/goz_kadin.webp';
 import kasE from '../assets/insan/kas_erkek.webp'; import kasK from '../assets/insan/kas_kadin.webp'; import kirE from '../assets/insan/kirpik_erkek.webp'; import kirK from '../assets/insan/kirpik_kadin.webp'; import sacE from '../assets/insan/sac_erkek.webp'; import sacK from '../assets/insan/sac_kadin.webp';
 // Karakter verisi: tools/karakter altındaki betiklerle MakeHuman CC0 verisinden üretilir (bkz. README)
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), QP = 1 / 16000;
-let raw, meta, base; const open = () => { if (meta) return meta; raw = inflateSync(paket); const n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true); meta = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))); base = 4 + n; return meta; };
+let paket, raw, meta, base; const open = () => { if (meta) return meta; raw = inflateSync(paket); const n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true); meta = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))); base = 4 + n; return meta; };
 const pl16 = ([o, l], n) => { const c = l / 2 / n, m = l / 2, b = raw.subarray(base + o, base + o + l), r = new Int16Array(m); for (let k = 0; k < c; k++) { let s = 0; for (let i = 0; i < n; i++) { s = (s + b[k * n + i] + (b[m + k * n + i] << 8)) & 0xffff; r[i * c + k] = s; } } return r; };
 const cache = {};
 function part(name, who) { // bir parçayı çöz: konum, uv, indeks, kemik, ağırlık + normal
@@ -55,7 +56,7 @@ function ac(im, renk) { // gri paket: [nx|ny] üstte, [ao|maske ya da r|g|b] alt
   const c = new Uint8Array(H * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < H; x++) { const k = (y * H + x) * 4; for (let i = 0; i < 3; i++) c[k + i] = d[((S + y) * W + H * [2, 3, 1][i] + x) * 4]; c[k + 3] = 255; } return [t, opts(new THREE.DataTexture(c, H, H))];
 }
 let hz; export const hazirla = () => hz ||= (async () => {
-  open(); const [a, b, ...r] = await Promise.all([giysiA, giysiB, tenE, tenK, gozE, gozK, kasE, kasK, kirE, kirK, sacE, sacK].map(img)); [TX.A] = ac(gri(a)); [TX.B, TX.Bc] = ac(gri(b), true); ['ten_erkek', 'ten_kadin', 'goz_erkek', 'goz_kadin', 'kas_erkek', 'kas_kadin', 'kirpik_erkek', 'kirpik_kadin', 'sac_erkek', 'sac_kadin'].forEach((k, i) => { const t = new THREE.Texture(r[i]); TX[k] = opts(t, true); });
+  paket = await baytlar(veri); open(); const [a, b, ...r] = await Promise.all([giysiA, giysiB, tenE, tenK, gozE, gozK, kasE, kasK, kirE, kirK, sacE, sacK].map(img)); [TX.A] = ac(gri(a)); [TX.B, TX.Bc] = ac(gri(b), true); ['ten_erkek', 'ten_kadin', 'goz_erkek', 'goz_kadin', 'kas_erkek', 'kas_kadin', 'kirpik_erkek', 'kirpik_kadin', 'sac_erkek', 'sac_kadin'].forEach((k, i) => { const t = new THREE.Texture(r[i]); TX[k] = opts(t, true); });
 })();
 // ---- malzemeler
 const std = o => new THREE.MeshStandardMaterial(o), lin = c => new THREE.Color(c);

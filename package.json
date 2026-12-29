@@ -4,11 +4,14 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Rahatlatıcı, gerçekçi kar küreme oyunu",
+  "homepage": "https://yusufsaitsakoglu.com.tr/lapa-lapa/",
   "scripts": {
     "dev": "node build.mjs --serve",
     "build": "node build.mjs",
     "test": "node --test tests/*.test.mjs",
-    "smoke": "node tests/smoke.cjs"
+    "smoke": "node tests/smoke.cjs",
+    "site": "node build.mjs --site site",
+    "site:dene": "node tests/site.cjs"
   },
   "devDependencies": {
     "@fontsource-variable/figtree": "^6.0.0",

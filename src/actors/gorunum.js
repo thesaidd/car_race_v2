@@ -1,11 +1,11 @@
 // Araçların görünen yanı: model, sürücü, hidrolikler, ışıklar. Fizik ve kar işi vehicles.js'te
 import * as THREE from 'three';
-import { Model } from './arac.js';
+import { Model, PALET } from './arac.js';
 import { Human } from './human.js';
 import { M } from '../world/mats.js';
 import { damp } from './math.js';
 import { fbm } from '../snow/noise.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, PI = Math.PI;
+const _b = new THREE.Color(), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, PI = Math.PI;
 // kalk: bıçağın kalkış yüksekliği; otur: sürücünün kalçası; ayak: [yan, y, z]; el: direksiyon yarıçapı ya da gidon tutamakları; tur: direksiyon oranı
 // ase: tepe lambalarının yeri; egz: egzoz ağzı; far: gece ışığının çıktığı yer; bak: kabinden bakış eğimi
 const AYAR = {
@@ -13,24 +13,27 @@ const AYAR = {
   traktor: { renk: {}, kalk: 0.27, otur: [0, 1.09, -0.6], ayak: [0.22, 0.72, -0.02], el: 0.185, tur: 2.2, ase: [0, 2.58, -0.98], far: [0, 1.0, 1.4], egim: 0.6 },
   pikap: { renk: { govde: 0x154c6c }, kalk: 0.4, otur: [0.42, 0.885, -0.1], ayak: [0.12, 0.66, 0.68], el: 0.185, tur: 2.6, ase: [0, 2.05, -0.15], egz: [-0.74, 0.44, -2.8], far: [0, 1.3, 3.0], egim: 1 },
   kamyon: { renk: { govde: 0xe4490c }, kalk: 0.46, otur: [0.56, 1.805, 1.62], ayak: [0.13, 1.42, 2.3], el: 0.21, tur: 3, ase: [0, 3.15, 1.75], far: [0, 2.6, 3.2], egim: 0.7 },
-  genis: { renk: { govde: 0xf2ae00 }, kalk: 0.46, otur: [0.58, 1.825, 1.42], ayak: [0.13, 1.44, 2.1], el: 0.21, tur: 3, ase: [0, 3.2, 1.1], far: [0, 2.7, 3.2], egim: 0.7 },
-  rotatif: { renk: { govde: 0xe4490c }, kalk: 0.5, otur: [0.58, 1.825, 1.42], ayak: [0.13, 1.44, 2.1], el: 0.21, tur: 3, ase: [0, 3.2, 1.1], far: [0, 2.7, 3.2], egim: 0.7 },
-  loder: { renk: { govde: 0xf2ae00 }, otur: [0, 1.805, -0.38], ayak: [0.17, 1.42, 0.28], el: 0.2, tur: 3.2, ase: [0, 3.35, -0.7], egz: [0.34, 2.85, -2.12], far: [0, 2.9, 1.0], egim: 0 },
+  genis: { renk: { govde: 0xf2ae00, yazig: 0x101214 }, kalk: 0.46, otur: [0.58, 1.825, 1.42], ayak: [0.13, 1.44, 2.1], el: 0.21, tur: 3, ase: [0, 3.2, 1.1], far: [0, 2.7, 3.2], egim: 0.7 },
+  rotatif: { renk: { govde: 0xe4490c, yazig: 0x101214 }, kalk: 0.5, otur: [0.58, 1.825, 1.42], ayak: [0.13, 1.44, 2.1], el: 0.21, tur: 3, ase: [0, 3.2, 1.1], far: [0, 2.7, 3.2], egim: 0.7 },
+  loder: { renk: { govde: 0xf2ae00, yazig: 0x101214 }, otur: [0, 1.805, -0.38], ayak: [0.17, 1.42, 0.28], el: 0.2, tur: 3.2, ase: [0, 3.35, -0.7], egz: [0.34, 2.85, -2.12], far: [0, 2.9, 1.0], egim: 0 },
   buzcu: { renk: { govde: 0x13588a, govde2: 0xeef1f3 }, kalk: 0.24, otur: [0, 1.225, -0.85], ayak: [0.16, 1.06, -0.36], el: 0.175, tur: 2.4, ase: [0.76, 2.1, -1.6], far: [0, 1.2, 1.9], egim: 0.5 },
   ratrak: { renk: {}, kalk: 0.42, otur: [0, 1.545, 0.02], ayak: [0.17, 1.14, 0.72], el: 0.2, tur: 1.4, ase: [0, 3.0, 0.1], far: [0, 2.8, 1.2], egim: 0.6 },
-  tren: { renk: {}, otur: [0.64, 2.505, 4.35], ayak: [0.13, 2.08, 5.0], kol: 1, ase: [0, 4.45, 4.8], egz: [0, 3.95, -1.0], far: [0, 4.2, 6.4], egim: 0.25 },
+  tren: { renk: { yazig: 0xd9d0b8 }, otur: [0.64, 2.505, 4.35], ayak: [0.13, 2.08, 5.0], kol: 1, ase: [0, 4.45, 4.8], egz: [0, 3.95, -1.0], far: [0, 4.2, 6.4], egim: 0.25 },
 };
 const BAK = { tren: [-0.015, -0.02], atv: [0.0, 0.0], pikap: [-0.03, -0.24] }; // kabin görüşünde gözün yeri: yükseklik, ileri
 const EGZ = { kamyon: [-1.0, 3.2, 0.2], genis: [0.2, 3.3, -0.55], rotatif: [0.2, 3.3, -0.55], traktor: [0.17, 1.95, 0.62], ratrak: [0.3, 2.2, -1.2] };
 // Kepçedeki kar: iç kesiti doldurur, üstü yüke göre kabarır
 function yigin(w) { const nx = 26, nz = 12, g = new THREE.PlaneGeometry(w, 1, nx, nz); g.rotateX(-PI / 2); g.userData = { nx, nz, w }; return g; }
+export const fabrikaRengi = k => '#' + new THREE.Color(AYAR[k].renk.govde ?? PALET.govde.c).getHexString();
 export class Gorunum {
-  constructor(k, c) {
+  constructor(k, c, boya) {
     const a = this.a = { ...AYAR[k] }; a.egz ||= EGZ[k]; this.k = k; this.c = c; const m = this.m = new Model(k, { renk: a.renk }), d = this.d = m.d; this.kok = m.k; this.t = 0; this.fren = 0; this.sil = 0; this.sola = 0; this.wUp = 1; this.yol = [0, 0]; this.don = 0; this.fan = 0; this.bh = 0; this.donus = 0; this.fp = false;
     this.tek = m.tekerler().map(w => ({ ...w, st: c.wheels.some(q => q[4] && q[0] * w.x > 0 && Math.abs(q[2] - w.z) < 0.1) })); this.sur = m.palet(); const kol = d.kol; if (kol && d.bicak) { const b = d.bicak.position; this.ky = kol.position.y; this.kz = b.z - kol.position.z; this.by = b.y; this.bz = b.z; }
     if (k === 'loder') { this.bagla(); for (const w of this.tek) if (w.a === 'teker_a') d.govde.add(w.p); this.yk = new THREE.Mesh(yigin(c.bucket.w - 0.12), M('snow')); this.yk.castShadow = this.yk.receiveShadow = true; this.yk.visible = false; d.kova.add(this.yk); this.yq = -1; }
-    if (d.gidon) d.gidon.rotation.order = 'XYZ'; this.kisi(); this.isik(0, {}); m.hidro();
+    if (d.gidon) d.gidon.rotation.order = 'XYZ'; this.kisi(); this.isik(0, {}); m.hidro(); if (boya) this.boya(boya);
   }
+  // gövde boyası; boyanın üstündeki yazılar okunacak renge döner
+  boya(c) { const q = _b.set(c || fabrikaRengi(this.k)), l = 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b; this.m.renkle('govde', q); this.m.renkle('yazig', !c ? AYAR[this.k].renk.yazig ?? PALET.yazig.c : l > 0.3 ? 0x15181c : PALET.yazig.c); }
   // ---- sürücü
   kisi() { const o = this.rider, a = this.a, h = this.rider = new Human(); h.seat = { y: a.otur[1], fx: a.ayak[0], fy: a.ayak[1], fz: a.ayak[2] - a.otur[2] }; h.root.position.set(a.otur[0], 0, a.otur[2]); this.d.govde.add(h.root); if (o) { o.root.removeFromParent(); o.dispose(); } for (let i = 0; i < 8; i++) this.surucu(0.1, 0, 0); }
   surucu(dt, steer, geri) {

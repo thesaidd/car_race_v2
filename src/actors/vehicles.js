@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Gorunum } from './gorunum.js';
 import { damp, angDiff } from './math.js';
 import { hizala, atis, yan, serit } from './assist.js';
+import { T } from '../game/dil.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp, PI = Math.PI;
 const CFG = {
   atv: { name: 'ATV', tip: 'Çevik. Dar yerler için ideal.', wheels: [[0.44, 0.31, 0.62, 0.24, 1], [-0.44, 0.31, 0.62, 0.24, 1], [0.44, 0.31, -0.62, 0.26], [-0.44, 0.31, -0.62, 0.26]], wb: 1.24, r: 0.55, circ: [0.6, -0.5], v: 5.5, acc: 4, steer: 0.81, plow: { z: 1.25, w: 1.6, h: 0.42 }, cam: [5.4, 1.7], snd: [70, 0.5] },
@@ -19,7 +20,7 @@ export const VEH = CFG;
 
 export class Vehicle {
   constructor(game, k) {
-    this.g = game; this.k = k; const c = this.c = CFG[k]; this.d = { name: c.name, tip: c.tip }; this.root = new THREE.Group(); this.gor = new Gorunum(k, c); this.root.add(this.gor.kok); this.pos = V(0, 0, 0); this.heading = 0; this.speed = 0; this.steer = 0; this.down = true; this.ang = c.plow && !c.plow.skim ? 0.5 : 0; this.angT = this.ang; this.lift = 0; this.pitch = 0; this.roll = 0; this.dive = 0; this.y = 0; this.cam = { d: c.cam[0], h: c.cam[1], off: c.off || 0 }; this.radius = c.r; this.chute = 1.4; this.chuteT = 1.4; this.hold = false; this.elle = null; this.at = 0; this.yanS = 1; this.load = 0; this.buf = 0; this.work = 0; this.tilt = 0; this.bh = 0; this.eng = 0;
+    this.g = game; this.k = k; const c = this.c = CFG[k]; this.d = { name: c.name, tip: c.tip }; this.root = new THREE.Group(); this.gor = new Gorunum(k, c, game.save?.boya[k]); this.root.add(this.gor.kok); this.pos = V(0, 0, 0); this.heading = 0; this.speed = 0; this.steer = 0; this.down = true; this.ang = c.plow && !c.plow.skim ? 0.5 : 0; this.angT = this.ang; this.lift = 0; this.pitch = 0; this.roll = 0; this.dive = 0; this.y = 0; this.cam = { d: c.cam[0], h: c.cam[1], off: c.off || 0 }; this.radius = c.r; this.chute = 1.4; this.chuteT = 1.4; this.hold = false; this.elle = null; this.at = 0; this.yanS = 1; this.load = 0; this.buf = 0; this.work = 0; this.tilt = 0; this.bh = 0; this.eng = 0;
     this.wheels = c.wheels.map(([x, rad, z, w, st]) => ({ st, rad, x, z, w })); this.gh = c.wheels.length ? c.wheels.map(w => [w[0], 0, w[2]]) : c.ghost || [[1, 0, 4], [-1, 0, 4], [1, 0, -4], [-1, 0, -4]];
     this.golge = [Math.max(...this.gh.map(w => Math.abs(w[0]))) + 0.05, Math.max(...this.gh.map(w => Math.abs(w[2]))) + 0.4, 0.72];
   }
@@ -28,8 +29,8 @@ export class Vehicle {
   surf(x, z) { const f = this.g.field, c = f.at(x, z); if (c < 0) return f.ground(x, z) + 0.1; return (f.obj[c] ? this.y - 0 : f.G[c]) + Math.min(f.H[c] * 0.35, 0.45); }
   elleMi() { if (this.elle !== null && Math.abs(angDiff(this.elle, this.heading)) > 1.2) this.elle = null; return this.elle !== null; } // elle seçilen yön dönene kadar geçerli
   action(k) {
-    const c = this.c, g = this.g, dolu = c.bucket && this.load > c.bucket.cap * 0.05; if (k === 'dump' || (k === 'use' && dolu && this.hold)) { if (this.load > 0.02) { this.dump = 1.4; this.hold = false; this.yig = [this.pos.x, this.pos.z]; g.audio.hyd(); } return; } if (k === 'use' && !c.rail) { this.hold = !this.hold; this.yig = null; g.audio.hyd(); if (dolu) g.ui.tip(g.touch ? 'Yığmak istediğin yere git, <b>Boşalt</b>' : 'Yığmak istediğin yere git, <b>Space</b> ile boşalt', 5); return; }
-    const s = { left: 1, right: -1, yon: 0 }[k]; if (s === undefined) return; let y = 0; if (c.plow && !c.plow.skim) y = this.yanS = s || -Math.sign(this.angT || 1); else if (c.rotary) { this.chuteT = s ? s * 1.4 : -this.chuteT; y = Math.sign(this.chuteT); } if (y) { if (c.plow) this.angT = y * 0.5; this.elle = this.heading; g.audio.hyd(); g.ui.tip(`Kar şimdi <b>${y > 0 ? 'sola' : 'sağa'}</b> gidiyor`, 1.8); }
+    const c = this.c, g = this.g, dolu = c.bucket && this.load > c.bucket.cap * 0.05; if (k === 'dump' || (k === 'use' && dolu && this.hold)) { if (this.load > 0.02) { this.dump = 1.4; this.hold = false; this.yig = [this.pos.x, this.pos.z]; g.audio.hyd(); } return; } if (k === 'use' && !c.rail) { this.hold = !this.hold; this.yig = null; g.audio.hyd(); if (dolu) g.ui.tip(T(g.touch ? 'Yığmak istediğin yere git, <b>Boşalt</b>' : 'Yığmak istediğin yere git, <b>Space</b> ile boşalt'), 5); return; }
+    const s = { left: 1, right: -1, yon: 0 }[k]; if (s === undefined) return; let y = 0; if (c.plow && !c.plow.skim) y = this.yanS = s || -Math.sign(this.angT || 1); else if (c.rotary) { this.chuteT = s ? s * 1.4 : -this.chuteT; y = Math.sign(this.chuteT); } if (y) { if (c.plow) this.angT = y * 0.5; this.elle = this.heading; g.audio.hyd(); g.ui.tip(T(y > 0 ? 'Kar şimdi <b>sola</b> gidiyor' : 'Kar şimdi <b>sağa</b> gidiyor'), 1.8); }
   }
   update(dt, inp) {
     const g = this.g, f = g.field, c = this.c, up = g.up('motor'), wUp = 1 + (g.up('bicak') - 1) * 0.7; const vm = c.v * (0.85 + 0.15 * up);
@@ -51,7 +52,7 @@ export class Vehicle {
     if (c.tiller && Math.abs(moved) > 1e-4) for (const [x, , z] of c.ghost) { const [wx, wz] = at(x, z); f.press(wx, wz, dx, dz, 0.55, 0.3, 0.97); }
     // iş aletleri: hareketi küçük adımlara böl
     let work = 0; if (c.bucket) { // kepçe ileri giderken dolar ve iter, geri çekilince karı olduğu yere bırakır
-      const q = this.load / (c.bucket.cap * (1 + (up - 1) * 0.6)); if (th < -0.05 && !this.hold && !(this.dump > 0) && q > 0.05) { this.dump = 1.3; g.audio.hyd(); } if (q > 0.98 && !this.hold && !g.save.seen.kepce) { g.save.seen.kepce = 1; g.ui.tip(g.touch ? 'Kepçe doldu. İtmeye devam et ya da <b>Kaldır</b>, taşı ve yığ.' : 'Kepçe doldu. İtmeye devam et ya da <b>Space</b> ile kaldır, taşı ve yığ.', 7); } if (this.yig && !(this.dump > 0) && Math.hypot(this.pos.x - this.yig[0], this.pos.z - this.yig[1]) > 4.5) this.yig = null; }
+      const q = this.load / (c.bucket.cap * (1 + (up - 1) * 0.6)); if (th < -0.05 && !this.hold && !(this.dump > 0) && q > 0.05) { this.dump = 1.3; g.audio.hyd(); } if (q > 0.98 && !this.hold && !g.save.seen.kepce) { g.save.seen.kepce = 1; g.ui.tip(T(g.touch ? 'Kepçe doldu. İtmeye devam et ya da <b>Kaldır</b>, taşı ve yığ.' : 'Kepçe doldu. İtmeye devam et ya da <b>Space</b> ile kaldır, taşı ve yığ.'), 7); } if (this.yig && !(this.dump > 0) && Math.hypot(this.pos.x - this.yig[0], this.pos.z - this.yig[1]) > 4.5) this.yig = null; }
     const ist = c.rail || !(this.hold || this.yig || this.dump > 0 || th < -0.05 || this.speed < -0.35); if (ist !== this.down) { this.down = ist; if (g.state === 'play') g.audio.hyd(); } // bıçak ileri giderken iner, geri giderken kalkar
     if ((this.at -= dt) < 0) { this.at = 0.3; if (!this.elleMi()) { if (c.plow && !c.plow.skim) { this.yanS = yan(g, this.pos.x + dx * c.plow.z, this.pos.z + dz * c.plow.z, h, this.yanS); this.angT = this.yanS * 0.5; } if (c.rotary) this.chuteT = atis(g, ...at(0, c.rotary.z), h, 15, 3, [1, -1, 1.3, -1.3, 1.6, -1.6, 1.9, -1.9], this.chuteT); } }
     this.lift = damp(this.lift, this.down ? 0 : 1, 6, dt); this.ang = damp(this.ang, this.angT, 5, dt); const active = this.down && this.lift < 0.25, ns = Math.max(1, Math.ceil(Math.abs(moved) / (f.cell * 1.4))), sub = Math.abs(moved) / ns; const lerpAt = (i, x, z) => { const t = (i + 1) / ns, bx = px + (this.pos.x - px) * t, bz = pz + (this.pos.z - pz) * t; return [bx + dx * z + dz * x, bz + dz * z - dx * x]; };

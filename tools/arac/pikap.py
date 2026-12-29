@@ -59,7 +59,7 @@ def pikap():
     kz0, kz1 = -2.60, -.945; kas = cok([(kz0, .56, .02), (kz0, 1.285, .03), (kz1, 1.285, .03), (kz1, .50), (-2.35, .50)]); K1 = ekstr(kas, -W, W, 'x', 'govde').pah(.03, 3, 40, prof=.6).bol((.12, .06, .08)); kdis = K1.buk(_govde)
     kasa = kdis.kes(kup(-.80, .80, .80, 1.6, -2.525, -1.005, .02, 1, 'sase'), ekstr(dav(-TZ), .50, 1.3, 'x', 'astar').cift()); kap14 = K1.buk(lambda x, y, z: (x * .985, 1 + (y - 1) * .97, -1.8 + (z + 1.8) * .985)).buk(_govde)
     ark = cizgi([(-.755, .50), (-.755, 1.33)], .0085).union(cizgi([(.755, .50), (.755, 1.33)], .0085)); kes_ = ekstr(ark, -2.8, -2.4, 'z', 'derz') + ekstr(yakit, .8, 1.2, 'x', 'derz'); kasa = kasa.kes(kes_.kes(kap14), ekstr(dik(-.13, .13, 1.12, 1.19, .02), -2.8, -2.565, 'z', 'derz'), ekstr(dik(.795, .935, .80, 1.17, .02), -2.8, -2.55, 'z', 'siyah').cift())
-    A.orta(kasa); A.orta(kutu(1.60, .05, .012, .004, 1, 'siyah').at(0, .70, -2.602)); A.tek(giydir(yazi('LAPA LAPA', .115, 'yazi', .006).at(0, .945, -2.601, ry=pi), kasa, '-z')); A.orta(kutu(.20, .035, .02, .008, 2, 'siyah').at(0, 1.165, -2.592))
+    A.orta(kasa); A.orta(kutu(1.60, .05, .012, .004, 1, 'siyah').at(0, .70, -2.602)); A.tek(giydir(yazi('LAPA LAPA', .115, 'yazig', .006).at(0, .945, -2.601, ry=pi), kasa, '-z')); A.orta(kutu(.20, .035, .02, .008, 2, 'siyah').at(0, 1.165, -2.592))
     for x0, x1, z0, z1 in ((.795, .925, -2.56, -.96),): A.yan(kup(x0, x1, 1.282, 1.297, z0, z1, .006, 1, 'siyah'))
     A.orta(kup(-.75, .75, 1.282, 1.297, -2.592, -2.525, .006, 1, 'siyah')); A.yan(topla(kutu(.012, .06, 1.5, .004, 1, 'sase').at(.795, .88 + i * .12, -1.765) for i in range(3)) + kutu(.24, .14, .92, .03, 2, 'sase').at(.68, .86, -TZ))
     for y, h, m in ((1.105, .115, 'stop'), (.985, .105, 'sinyal'), (.875, .10, 'geri')): A.yan(kutu(.122, h, .06, .012, 2, m).at(.862, y, -2.565, ry=-.04))
@@ -76,8 +76,8 @@ def pikap():
     A.yan(kapi_kolu(.17, 'siyah').at(.947, 1.115, .035) + kapi_kolu(.17, 'siyah').at(.945, 1.118, -.675))
     A.yan(arada((.88, 1.29, .80), (1.04, 1.325, .79), [.030, .022], 10, 'siyah') + ayna_ev(.20, .27, .115).at(1.135, 1.385, .79, ry=.10) + kutu(.012, .05, .05, .004, 1, 'sinyal').at(1.215, 1.31, .845))
     A.yan(kutu(.012, .085, .012, .004, 1, 'siyah').at(.957, .60, -.10)); g_ = kutu(.016, .075, 1.72, .007, 2, 'plastik').at(.941, .645, .06); A.yan(g_)
-    A.tek(giydir(yazi('KAR TİMİ', .095, 'yazi', .0025).at(.97, .925, .43, ry=pi / 2), G1, '+x')); A.tek(giydir(yazi('KAR TİMİ', .095, 'yazi', .0025).at(-.97, .925, .43, ry=-pi / 2), G1, '-x'))
-    A.yan(giydir(ekstr(cizgi([(-.90, .775), (.96, .775)], .020).union(cizgi([(-.90, .805), (.96, .805)], .008)), .96, .9625, 'x', 'yazi').bol((9, 9, .3)), G1, '+x') + giydir(ekstr(cizgi([(-2.58, .775), (-2.12, .775)], .020).union(cizgi([(-2.58, .805), (-2.12, .805)], .008)), .96, .9625, 'x', 'yazi').bol((9, 9, .2)), kasa, '+x'))
+    A.tek(giydir(yazi('KAR TİMİ', .095, 'yazig', .0025).at(.97, .925, .43, ry=pi / 2), G1, '+x')); A.tek(giydir(yazi('KAR TİMİ', .095, 'yazig', .0025).at(-.97, .925, .43, ry=-pi / 2), G1, '-x'))
+    A.yan(giydir(ekstr(cizgi([(-.90, .775), (.96, .775)], .020).union(cizgi([(-.90, .805), (.96, .805)], .008)), .96, .9625, 'x', 'yazig').bol((9, 9, .3)), G1, '+x') + giydir(ekstr(cizgi([(-2.58, .775), (-2.12, .775)], .020).union(cizgi([(-2.58, .805), (-2.12, .805)], .008)), .96, .9625, 'x', 'yazig').bol((9, 9, .2)), kasa, '+x'))
     # ---- tavan: uyarı barı, anten, çalışma ışığı
     A.orta(isik_bari(1.10).at(0, 1.918, -.18)); A.tek(arada((-.66, 1.88, -.55), (-.66, 2.30, -.72), [.006, .003], 6, 'siyah') + sil(.02, .02, 12, 'y', .004, 'siyah').at(-.66, 1.885, -.55)); A.orta(kutu(.30, .03, .05, .012, 2, 'stop').at(0, 1.895, -.775))
     # ---- iç mekân

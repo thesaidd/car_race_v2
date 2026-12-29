@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { inflateSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { globals } from '../world/mats.js';
 import { noiseTexture } from '../snow/noise.js';
-import paket from '../assets/arac/arac.bin';
+import { baytlar } from '../game/paket.js';
+import veri from '../assets/arac/arac.bin';
 // Araç modelleri: tools/arac altındaki betiklerle Blender'da üretilir (bkz. README)
-let K, taban; const coz = (o, l) => inflateSync(paket.subarray(o, o + l));
+let paket, K, taban; export const aracHazirla = async () => { paket ||= await baytlar(veri); }; const coz = (o, l) => inflateSync(paket.subarray(o, o + l));
 export const kafa = () => { if (K) return K; const n = new DataView(paket.buffer, paket.byteOffset).getUint32(0, true); K = JSON.parse(new TextDecoder().decode(coz(4, n))); taban = 4 + n; return K; };
 // ---- malzeme tablosu: renk, pürüz, metal, vernik, kir payı, kar payı, ışıma
 const P = (c, r = 0.5, m = 0, v = 0, kir = 0.5, kar = 1, e = null, g = 0) => ({ c, r, m, v, kir, kar, e, g });
@@ -14,7 +15,7 @@ export const PALET = {
   ayna: P(0xffffff, 0.02, 1, 0, 0, 0), yansitici: P(0xf4f6f8, 0.09, 1, 0, 0, 0), far: P(0xb4bec8, 0.07, 0.75, 0, 0, 0, 0xfff1d6, 9), gunduz: P(0xb9c3cb, 0.25, 0, 0, 0, 0, 0xeaf3ff, 6), stop: P(0x5a0508, 0.16, 0, 1, 0.3, 0.3, 0xff1a0c, 1), fren: P(0x5a0508, 0.16, 0, 1, 0.3, 0.3, 0xff1a0c, 1), sinyal: P(0x9a4206, 0.18, 0, 1, 0.3, 0.3, 0xff7a08, 1), geri: P(0xd9dee2, 0.16, 0, 1, 0.3, 0.3, 0xffffff, 1), tepe: P(0xc25a04, 0.16, 0, 1, 0, 0.4, 0xff8a10, 4), tepe2: P(0xc25a04, 0.16, 0, 1, 0, 0.4, 0xff8a10, 4), islamba: P(0xffffff, 0.2, 0, 0, 0, 0, 0xeaf3ff, 7), kirmizi_reflektor: P(0x9d0a0c, 0.2, 0, 1, 0.6, 0.4), mavi_isik: P(0x1b4fa0, 0.2, 0, 1, 0, 0, 0x3a8bff, 3),
   koltuk: P(0x1d2024, 0.95, 0, 0, 0, 0), koltuk2: P(0x3a3f46, 0.92, 0, 0, 0, 0), doseme: P(0x25282c, 0.85, 0, 0, 0, 0), doseme2: P(0x565b60, 0.85, 0, 0, 0, 0), gosterge: P(0x050607, 0.1, 0, 1, 0, 0, 0xbfe0ff, 0.5), ekran: P(0x03060a, 0.12, 0, 0.6, 0, -1, 0x7fd0ff, 1.1), dugme: P(0xb5171b, 0.4, 0, 0, 0, 0),
   yazi: P(0xf2f4f5, 0.42, 0, 0.4, 0.7, 0.7), yazi2: P(0x101214, 0.42, 0, 0.4, 0.7, 0.7), serit_k: P(0xc4161a, 0.34, 0, 0.6, 0.8, 0.8), serit_b: P(0xf3f4f2, 0.34, 0, 0.6, 0.8, 0.8), serit_s: P(0xf4b400, 0.34, 0, 0.6, 0.8, 0.8), plaka: P(0xf2f3f1, 0.4, 0, 0.5, 0.9), plaka_m: P(0x123f9c, 0.4, 0, 0.5, 0.9), turuncu: P(0xe8590c, 0.42, 0, 0.7, 0.8), sari: P(0xf2a900, 0.4, 0, 0.7, 0.9), kirmizi: P(0xb3171c, 0.4, 0, 0.7, 0.8), mavi: P(0x1f5fa8, 0.4, 0, 0.7, 0.8), beyaz: P(0xe9edf0, 0.4, 0, 0.6, 0.8), yesil: P(0x2f6b3c, 0.5, 0, 0.4, 0.8), gri: P(0x6a7076, 0.55, 0.1, 0, 0.9), krem: P(0xd9d0b8, 0.5, 0, 0.3, 0.8),
-  kar: P(0xe9eff7, 0.9, 0, 0, 0, 0), tuz: P(0xb9b2a6, 0.95, 0, 0, 0, 0.6), ahsap: P(0x6d4c2f, 0.85, 0, 0, 0.5), firca: P(0x23395c, 0.95, 0, 0, 0.3, 1.6), halat: P(0x8d949a, 0.5, 0.7, 0, 0.5), cam: P(0x0a1216, 0.04, 0, 0, 0.3, 0.1), cam_koyu: P(0x050708, 0.04, 0, 0, 0.4, 0.3), cam_far: P(0xffffff, 0.03, 0, 0, 0.2, 0.6),
+  kar: P(0xe9eff7, 0.9, 0, 0, 0, 0), tuz: P(0xb9b2a6, 0.95, 0, 0, 0, 0.6), ahsap: P(0x6d4c2f, 0.85, 0, 0, 0.5), firca: P(0x23395c, 0.95, 0, 0, 0.3, 1.6), halat: P(0x8d949a, 0.5, 0.7, 0, 0.5), cam: P(0x0a1216, 0.04, 0, 0, 0.3, 0.1), cam_koyu: P(0x050708, 0.04, 0, 0, 0.4, 0.3), cam_far: P(0xffffff, 0.03, 0, 0, 0.2, 0.6), yazig: P(0xf2f4f5, 0.42, 0, 0.4, 0.7, 0.7),
 };
 const NM = 80, ortak = `
 varying vec4 vPa; varying vec4 vPb; varying vec4 vPe; varying vec4 vOp;`; // vPe.w: gölge, vOp.w: yerden yükseklik
@@ -85,6 +86,7 @@ export class Model {
     for (const a in D) (this.d[D[a].u] || this.k).add(this.d[a]);
   }
   yak(a, s) { const i = this.no[a], q = this.isik[a]; if (!q || q[4] === s) return; q[4] = s; for (let k = 0; k < 3; k++) this.t[(NM * 2 + i) * 4 + k] = q[k] * q[3] * s; this.pal.needsUpdate = true; } // s: 0 kapalı, 1 tam
+  renkle(a, c) { const i = this.no[a]; if (i === undefined) return; _c.set(c); this.t.set([_c.r, _c.g, _c.b], i * 4); this.pal.needsUpdate = true; }
   kopya(a) { const o = this.d[a], g = new THREE.Group(); for (const m of o.children) if (m.isMesh) { const n = new THREE.Mesh(m.geometry, m.material); n.castShadow = m.castShadow; n.receiveShadow = m.receiveShadow; n.renderOrder = m.renderOrder; g.add(n); } return g; }
   // tekerler: başlıktaki yerlere birer kopya; dönen grup s, yön veren grup p
   tekerler() { const L = [], T = this.h.t || {}; for (const a in T) { for (const [x, y, z, s] of T[a]) { const p = new THREE.Group(), g = this.kopya(a); p.position.set(x, y, z); if (s < 0) g.children.forEach(m => { m.rotation.y = Math.PI; }); p.add(g); this.k.add(p); L.push({ a, p, s: g, x, z, rad: y }); } this.d[a].removeFromParent(); } return L; }

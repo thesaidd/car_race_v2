@@ -176,7 +176,7 @@ def bicak(w, h, m='sari', n=7, lastikli=True, cizgi_=None, yz=None, kal=.007, is
         for s_ in (-1, 1): x = s_ * (W - .035); z = yt - .03; g += sil(.008, .52, 8, 'y', .001, 'turuncu').at(x, h + .20, z) + kure(.022, 10, 6, 'turuncu').at(x, h + .47, z) + sil(.0085, .07, 8, 'y', 0, 'beyaz').at(x, h + .34, z) + sil(.016, .07, 8, 'y', .002, 'siyah').at(x, h - .02, z)
     # kızak ayakları
     for s_ in (-1, 1): x = s_ * w * .36; g += sil(.013, .28, 8, 'y', .002, 'celik').at(x, .15, yb - .17) + donel([(0, .0), (.05, .004), (.062, .018), (.05, .03), (.018, .034), (0, .034)], 14, 'y', 'dokum').at(x, .012, yb - .17) + kutu(.05, .06, .13, .004, 1, m2).at(x, .17, yb - .11)
-    if yz: g += yazi(yz, h * .20, 'yazi2' if m in ('sari', 'turuncu') else 'yazi').buk(lambda x, y, z: (x, y + h * .56, z + np.interp(y + h * .56, q[:, 1], q[:, 0]) + .001))
+    if yz: g += yazi(yz, h * .20, 'yazi2' if m in ('sari', 'turuncu') else 'yazig' if m == 'govde' else 'yazi').buk(lambda x, y, z: (x, y + h * .56, z + np.interp(y + h * .56, q[:, 1], q[:, 0]) + .001))
     return g
 
 # ---- kapalı kabin: dış kabuk, iç boşluk, pencereler, tek yüzlü camlar, siyah çerçeveler

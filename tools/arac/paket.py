@@ -10,6 +10,7 @@ from embreex.mesh_construction import TriangleMesh
 from kit import S, G, _bm, _g, _bol, madlar, mno, tekle, donme
 
 SAYDAM = {'cam', 'cam_far', 'cam_koyu'}       # ayrı, saydam çizilir
+YAZI = {'yazi', 'yazi2', 'yazig'}             # yüzeye yapışık yazılar gölge atmaz (yoksa çevrelerinde leke kalır)
 
 class Arac:
     """Düğümler: her biri oyunda ayrı hareket edebilen parça öbeği"""
@@ -121,7 +122,7 @@ def paketle(A, sessiz=False):
         def tam(ad, cam=0):                    # düğümün bütün üçgenleri (yerel)
             o = []
             for sim in (0, 1):
-                if (ad, cam, sim) in H: X = H[ad, cam, sim][0]; o.append(X); (o.append((X * [-1, 1, 1])[:, ::-1]) if sim else None)
+                if (ad, cam, sim) in H: X, _, M = H[ad, cam, sim]; X = X[~np.isin(M, [mno(k) for k in YAZI])]; o.append(X); (o.append((X * [-1, 1, 1])[:, ::-1]) if sim else None)
             return np.concatenate(o) if o else np.zeros((0, 3, 3))
         for ad, q in A.d.items():
             if q['gizli']: continue
