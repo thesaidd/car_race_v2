@@ -40,3 +40,14 @@ test('büyük alanda adım hızlı', () => {
   const f = new SnowField({ w: 240, d: 44, cell: 0.12 }); f.H.fill(0.4); const t = performance.now(); let n = 0;
   for (let x = -30; x < 30; x += 0.15, n++) { f.blade({ x, z: 0, nx: 0.86, nz: 0.5, width: 3.6, step: 0.15 }); f.relax(3); f.evaluate(); } const ms = (performance.now() - t) / n; console.log('ms/adım', ms.toFixed(2)); assert.ok(ms < 8);
 });
+test('eğik kesilen kenar hücre basamağı göstermez', () => {
+  const a = 17 * Math.PI / 180, nx = Math.sin(a), nz = Math.cos(a), f = new SnowField({ w: 24, d: 24, cell: 0.08, pack: 0.6 }); f.H.fill(0.3);
+  for (let q = -6; q < 3; q += 0.06) { f.intake({ x: nx * q, z: nz * q, nx, nz, width: 2.6, f0: -0.3, f1: 0.2 }); f.kenar(nx * q, nz * q, nx, nz, 2.6, -0.5, 0.1); f.relax(2); }
+  const P = []; for (let q = -3.5; q < 1; q += 0.02) { let e = 1.06; while (f.height(nx * q + nz * e, nz * q - nx * e) < 0.15 && e < 1.7) e += 0.002; P.push(e); }
+  const m = P.reduce((x, y) => x + y) / P.length, s = Math.sqrt(P.reduce((x, y) => x + (y - m) ** 2, 0) / P.length); assert.ok(s < 0.14 * f.cell, `sapma ${(s * 1000).toFixed(1)} mm`); near(m, 1.3, f.cell, 'genişlik');
+});
+test('başlangıç şeridi: içi açık, arkası rampa, eşyaya dokunmaz', () => {
+  const f = mk(0.8); const e = 120 * f.nx + 118; f.obj[e] = 1; f.solid[e + 3] = 1; f.acik(0, 0, 0, 1, 2, -2, 3, 2); near(f.H[e], 0.8, 1e-6, 'eşya'); near(f.H[e + 3], 0.8, 1e-6, 'duvar');
+  for (let z = -1.8; z < 2.9; z += 0.2) for (const x of [-0.7, 0.6]) near(f.height(x, z), 0, 0.02, `içi ${x},${z.toFixed(1)}`); let o = 0; for (let z = -2; z > -4; z -= 0.1) { const h = f.height(0.3, z); assert.ok(h >= o - 1e-6, 'rampa yükselir'); o = h; } near(o, 0.8, 0.02, 'rampa kara karışır');
+  near(f.height(0, 3.2), 0.8, 1e-6, 'önü dokunulmamış'); near(f.height(3, 0), 0.8, 1e-6, 'yanı dokunulmamış'); assert.ok(f.height(1.5, 0) > 0.85, 'kenarında set');
+});

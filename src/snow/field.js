@@ -39,6 +39,13 @@ export class SnowField {
   touch(c) { const t = ((c / this.nx | 0) / TILE | 0) * this.tx + ((c % this.nx) / TILE | 0); this.active[t] = 6; this.dirty[t] = 1; this.evalq[t] = 1; }
   wakeAll() { this.active.fill(6); this.dirty.fill(1); this.evalq.fill(1); }
   // Döndürülmüş dikdörtgendeki hücreleri gez. n = ileri birim vektör, s = yan mesafe, f = ileri mesafe
+  // Bölüm başında aracın altı: yumuşak kenarlı kürenmiş şerit. Arkası r metrelik rampayla kara karışır
+  acik(x, z, nx, nz, w, f0, f1, r) {
+    const ss = t => (t = Math.min(1, Math.max(0, t))) * t * (3 - 2 * t); this.rect(x, z, nx, nz, w / 2 + 1.3, f0 - r, f1, (c, s, f) => {
+      if (this.solid[c] || this.obj[c]) return; const h = this.H[c], a = Math.abs(s) - w / 2 + 0.07 * Math.sin(f * 1.9 + (s < 0 ? 2 : 0)) + 0.04 * Math.sin(f * 4.3), geri = ss((f - f0 + r) / r), ic = ss(0.5 - a / 0.3), p = ic * geri;
+      this.H[c] = h * (1 - p) + h * 0.24 * geri * (1 - ic) * Math.exp(-(((a - 0.5) / 0.36) ** 2)); if (p > 0.98) this.P[c] = 1; this.touch(c);
+    });
+  }
   rect(x, z, nx, nz, half, f0, f1, cb) {
     const tx = nz, tz = -nx; // yan yön
     const ex = Math.abs(tx) * half + Math.max(Math.abs(nx * f0), Math.abs(nx * f1)), ez = Math.abs(tz) * half + Math.max(Math.abs(nz * f0), Math.abs(nz * f1));

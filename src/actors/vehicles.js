@@ -26,6 +26,9 @@ export class Vehicle {
   }
   get rider() { return this.gor.rider; }
   place(x, z, h) { this.pos.set(x, 0, z); this.heading = h; this.speed = 0; this.y = this.surf(x, z); }
+  yerAc() { // bölüme derin karın içinde değil, kendi açtığı şeridin ucunda başlasın
+    const c = this.c, A = c.plow && !c.plow.skim ? c.plow : c.bucket || c.rotary || c.wedge; if (!A) return; const { x, z } = this.pos, h = this.heading, arka = Math.max(...this.gh.map(w => -w[2])) + (c.rail ? 4 : 1.6); this.g.field.acik(x, z, Math.sin(h), Math.cos(h), A.w, -arka, A.z, 3); this.place(x, z, h);
+  }
   surf(x, z) { const f = this.g.field, c = f.at(x, z); if (c < 0) return f.ground(x, z) + 0.1; return (f.obj[c] ? this.y - 0 : f.G[c]) + Math.min(f.H[c] * 0.35, 0.45); }
   elleMi() { if (this.elle !== null && Math.abs(angDiff(this.elle, this.heading)) > 1.2) this.elle = null; return this.elle !== null; } // elle seçilen yön dönene kadar geçerli
   action(k) {
