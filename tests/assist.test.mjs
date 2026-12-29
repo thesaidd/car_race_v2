@@ -21,9 +21,16 @@ test('atış: kar yolun dışına ve temizlenmemiş yana gider', () => {
   const f = g.field; for (let c = 0; c < f.solid.length; c++) if (f.x0 + (c % f.nx) * f.cell > 2) f.solid[c] = 1; assert.ok(atis(g, 1.0, 0, 0, 3.3, 0.8, [1.4, -1.4], 1.4) < 0, 'sol yanda duvar varsa sağa');
 });
 test('bıçak: kar yakın kenara dökülür', () => { const g = mk(); assert.equal(yan(g, 1.2, 0, 0, -1), 1); assert.equal(yan(g, -1.2, 0, 0, 1), -1); });
-test('itmeli kürek: yan kanatlar karı önde tutar', () => {
-  const kos = o => { const f = new SnowField({ w: 12, d: 12, cell: 0.05, pack: 0.6 }); f.H.fill(0.2); for (let z = -4; z < 1.5; z += 0.035) { f.blade({ x: 0, z, nx: 0, nz: 1, width: 1.1, step: 0.035, ...o }); f.relax(3); } let s = 0; for (let x = 0.6; x < 1.4; x += 0.05) for (const z of [-2, -1, 0]) s += Math.max(0, f.height(x, z) - 0.2) + Math.max(0, f.height(-x, z) - 0.2); return s; };
-  const bos = kos({}), kanatli = kos({ kanat: 0.5, sik: 0.02 }); assert.ok(kanatli < bos * 0.4, `${kanatli} < ${bos}`);
+test('itmeli kürek: kar yana taşmaz, yığın adam boyu olmaz', () => {
+  const kos = o => { const f = new SnowField({ w: 12, d: 12, cell: 0.05, pack: 0.6 }); f.H.fill(0.36); for (let z = -4; z < 1.5; z += 0.035) { f.blade({ x: 0, z, nx: 0, nz: 1, width: 1.1, step: 0.035, ...o }); f.relax(3); }
+    let tepe = 0, tas = 0; for (const h of f.H) tepe = Math.max(tepe, h); for (let x = 0.65; x < 1.4; x += 0.05) for (let z = -3; z < 0; z += 0.05) tas += Math.max(0, f.height(x, z) - 0.36) + Math.max(0, f.height(-x, z) - 0.36); return { tepe, tas }; };
+  const bos = kos({}), k = kos({ kanat: 0.5, sik: 0.02, yuk: 0.4 }); assert.ok(k.tas < bos.tas * 0.1, `yana taşan ${k.tas} < ${bos.tas}`); assert.ok(k.tepe > 0.45 && k.tepe < 0.85, `yığın ${k.tepe} m`);
+});
+test('kenar: çapraz açılan yolun kenarı diş diş kalmaz', () => {
+  const kos = duz => { const f = new SnowField({ w: 12, d: 12, cell: 0.05, pack: 0.6 }), nx = Math.sin(derece(17)), nz = Math.cos(derece(17)), y = (q, e) => f.height(nx * q + nz * e, nz * q - nx * e); f.H.fill(0.25);
+    for (let q = -4; q < 3; q += 0.035) { f.intake({ x: nx * q, z: nz * q, nx, nz, width: 0.6, f0: -0.2, f1: 0.1 }); if (duz) f.kenar(nx * q, nz * q, nx, nz, 0.6, -0.3, 0.05); f.relax(2); }
+    let s = 0; for (const t of [-0.325, 0.325]) for (let q = -3; q < 1; q += 0.05) s += Math.abs(y(q + 0.05, t) - 2 * y(q, t) + y(q - 0.05, t)); return s; };
+  const once = kos(false), sonra = kos(true); assert.ok(sonra < once * 0.6, `${sonra} < ${once}`);
 });
 test('sapma: yoldaki arabanın çevresinden dolaşır, yol boşsa karışmaz', () => {
   // 2 x 4 m kutu, merkezi (cx, 5); yarıçap kadar dışarı iter

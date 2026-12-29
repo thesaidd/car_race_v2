@@ -2,24 +2,25 @@ import * as THREE from 'three';
 import { sapma } from '../actors/assist.js';
 // Tuşlar, fare ve parmak → "nereye gitmek istiyorsun?"
 //   klavye: x, y (kameraya göre)      fare / parmak: dir (dünya yönü) + mag (0..1)
-const clamp = THREE.MathUtils.clamp, PI = Math.PI, now = () => performance.now(), OYNA = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+// an: olayın işlendiği değil, olduğu an. Kare takılsa da kısa dokunuş kısa kalır.
+const clamp = THREE.MathUtils.clamp, PI = Math.PI, now = () => performance.now(), an = e => { const n = now(), t = e.timeStamp; return t > 0 && t <= n && n - t < 3000 ? t : n; }, OYNA = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 export class Control {
   constructor(g) { this.g = g; this.keys = {}; this.pt = new Map(); this.go = null; this.v = new THREE.Vector3(); this.out = { x: 0, y: 0, use: false, run: false, left: 0, right: 0, dir: null, mag: 0, uz: 99 }; this.R = 58; this.bind(); }
   rol(r) { for (const p of this.pt.values()) if (p.r === r) return p; return null; }
   birak() { this.keys = {}; this.pt.clear(); this.go = null; this.cubuk(null); }
   bind() {
     const g = this.g, cv = g.cv, k = this.keys;
-    addEventListener('keydown', e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; const oyun = g.state === 'play'; if (oyun && (['Space', 'Tab'].includes(e.code) || OYNA.includes(e.code))) e.preventDefault(); if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; g.audio.start(); this.keys[e.code] = now(); g.key(e.code); });
-    addEventListener('keyup', e => { const t = this.keys[e.code]; this.keys[e.code] = 0; if ((e.code === 'KeyQ' || e.code === 'KeyE') && t && now() - t < 260 && g.state === 'play') g.turn(e.code === 'KeyQ' ? 1 : -1); }); addEventListener('blur', () => this.birak());
+    addEventListener('keydown', e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; const oyun = g.state === 'play'; if (oyun && (['Space', 'Tab'].includes(e.code) || OYNA.includes(e.code))) e.preventDefault(); if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; g.audio.start(); this.keys[e.code] = an(e); g.key(e.code); });
+    addEventListener('keyup', e => { const t = this.keys[e.code]; this.keys[e.code] = 0; if ((e.code === 'KeyQ' || e.code === 'KeyE') && t && an(e) - t < 260 && g.state === 'play') g.turn(e.code === 'KeyQ' ? 1 : -1); }); addEventListener('blur', () => this.birak());
     cv.addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener('pointerdown', e => {
       g.audio.start(); cv.focus({ preventScroll: true }); if (g.state !== 'play') return; try { cv.setPointerCapture(e.pointerId); } catch {} const tc = e.pointerType === 'touch'; let r = 'bak';
-      if (tc) { g.touchOn(); const c = this.rol('cubuk'); if (c && now() - c.t < 180 && c.yol < 14) { c.r = 'bak'; c.yol = 99; this.cubuk(null); } else if (!c && e.clientX < innerWidth * 0.6 && !this.rol('bak')) r = 'cubuk'; } else if (e.button === 0 && !g.fp && !OYNA.some(c => this.keys[c])) r = 'git';
-      this.pt.set(e.pointerId, { r, tc, b: e.button, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: now(), yol: 0 }); if (r === 'git') this.go = null; });
+      if (tc) { g.touchOn(); const c = this.rol('cubuk'); if (c && an(e) - c.t < 180 && c.yol < 14) { c.r = 'bak'; c.yol = 99; this.cubuk(null); } else if (!c && e.clientX < innerWidth * 0.6 && !this.rol('bak')) r = 'cubuk'; } else if (e.button === 0 && !g.fp && !OYNA.some(c => this.keys[c])) r = 'git';
+      this.pt.set(e.pointerId, { r, tc, b: e.button, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: an(e), yol: 0 }); if (r === 'git') this.go = null; });
     cv.addEventListener('pointermove', e => {
       const p = this.pt.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.yol += Math.hypot(dx, dy); const bk = [...this.pt.values()].filter(q => q.r === 'bak');
       if (p.r === 'bak' && bk.length > 1) { const q = bk.find(o => o !== p), d0 = Math.hypot(p.x - q.x, p.y - q.y); p.x = e.clientX; p.y = e.clientY; g.zoomBy(d0 / Math.max(20, Math.hypot(p.x - q.x, p.y - q.y))); return; }
       p.x = e.clientX; p.y = e.clientY; if (p.r === 'bak') { if (p.yol > 5) g.look(dx, dy, p.tc ? 1.25 : 1); } else if (p.r === 'cubuk') { const l = Math.hypot(p.x - p.x0, p.y - p.y0); if (l > this.R * 1.25) { const s = 1 - this.R * 1.25 / l; p.x0 += (p.x - p.x0) * s; p.y0 += (p.y - p.y0) * s; } if (p.yol > 7) this.cubuk(p); } });
-    const son = e => { const p = this.pt.get(e.pointerId); if (!p) return; this.pt.delete(e.pointerId); if (p.r === 'cubuk') this.cubuk(null); if (e.type === 'pointerup' && now() - p.t < 280 && p.yol < 9 && (p.tc || p.b === 0) && !g.fp && g.state === 'play') this.git(p.x, p.y); }; cv.addEventListener('pointerup', son); cv.addEventListener('pointercancel', son);
+    const son = e => { const p = this.pt.get(e.pointerId); if (!p) return; this.pt.delete(e.pointerId); if (p.r === 'cubuk') this.cubuk(null); if (e.type === 'pointerup' && an(e) - p.t < 280 && p.yol < 9 && (p.tc || p.b === 0) && !g.fp && g.state === 'play') this.git(p.x, p.y); }; cv.addEventListener('pointerup', son); cv.addEventListener('pointercancel', son);
     cv.addEventListener('wheel', e => { e.preventDefault(); g.zoomBy(Math.exp(e.deltaY * 0.001)); }, { passive: false });
     const tb = (id, c) => document.getElementById(id).addEventListener('pointerdown', e => { e.preventDefault(); g.audio.start(); g.key(c, true); }); tb('tu', 'Space'); tb('ty', 'KeyR');
   }

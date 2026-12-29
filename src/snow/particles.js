@@ -6,12 +6,25 @@ let TOZ; function tozDoku() {
   if (TOZ) return TOZ; const n = 128, h = n / 2, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = ((x % h) + 0.5) / h * 2 - 1, v = ((y % h) + 0.5) / h * 2 - 1, k = (x / h | 0) + 2 * (y / h | 0), r = Math.hypot(u, v), w = fbm(u * 1.7 + 11 + k * 17, v * 1.7 + 7 + k * 5, 4), f = fbm(u * 4.5 + 31 + k * 9, v * 4.5 + 3 + k * 13, 3), e = Math.max(0, 1 - r - (w - 0.42) * 0.95), a = e * e * (3 - 2 * e) * (0.55 + 0.9 * f) * Math.min(1, (1 - r) * 5); const i = (y * n + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.max(0, Math.min(255, a * 300)); }
   TOZ = new THREE.DataTexture(d, n, n); TOZ.magFilter = THREE.LinearFilter; TOZ.minFilter = THREE.LinearFilter; TOZ.needsUpdate = true; return TOZ;
 }
+// Topak malzemesi: yüzeyi taneli, kenarı un gibi dağılır (keskin çokgen kenarı görünmez)
+function topakMat() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xe9f0f8, roughness: 0.9 }); m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position + float(gl_InstanceID % 64) * 3.7;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vO;
+      float kH(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+      float kN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(kH(i), kH(i + e.yxx), f.x), mix(kH(i + e.xyx), kH(i + e.yyx), f.x), f.y), mix(mix(kH(i + e.xxy), kH(i + e.yxy), f.x), mix(kH(i + e.xyy), kH(i + e.yyy), f.x), f.y), f.z); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (dot(normal, normalize(vViewPosition)) < .08 + .5 * kH(floor(vO * 24.))) discard;
+      normal = normalize(normal + (vec3(kN(vO * 7.), kN(vO * 7. + 19.), kN(vO * 7. + 41.)) - .5) * 1.1);`);
+  }; return m;
+}
 // Hacim taşıyan kar topakları + toz bulutu + yağan taneler
 export class Particles {
   constructor(scene, field, U) {
     this.f = field; const N = this.N = 2200, M = this.M = 5000;
-    let g = new THREE.IcosahedronGeometry(1, 2); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g, 1e-3); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.34 + 0.75 * fbm(x * 1.6 + z * 1.1 + 9, y * 1.6 - z * 0.9 + 9, 2) + 0.42 * fbm(x * 5.5 + z * 3 + 31, y * 5.5 - z * 4 + 31, 2); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals();
-    this.mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xe9f0f8, roughness: 0.85 }), N); this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.count = 0; scene.add(this.mesh);
+    let g = new THREE.IcosahedronGeometry(1, 2); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g, 1e-3); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.5 + 0.7 * fbm(x * 1.5 + z * 1.1 + 9, y * 1.5 - z * 0.9 + 9, 2) + 0.16 * fbm(x * 3.6 + z * 2 + 31, y * 3.6 - z * 2.6 + 31, 1); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals();
+    this.mesh = new THREE.InstancedMesh(g, topakMat(), N); this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true; this.mesh.count = 0; scene.add(this.mesh);
     this.c = new Float32Array(N * 9); this.n = 0; // x y z vx vy vz boy hacim dönme
     this.pp = new Float32Array(M * 3); this.pa = new Float32Array(M * 3); this.pv = new Float32Array(M * 6); this.m = 0;
     const pg = this.pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(this.pp, 3).setUsage(THREE.DynamicDrawUsage)); pg.setAttribute('a', new THREE.BufferAttribute(this.pa, 3).setUsage(THREE.DynamicDrawUsage)); pg.setDrawRange(0, 0);
@@ -28,7 +41,7 @@ export class Particles {
   // Hacmi çok sayıda topağa bölerek fırlat
   spray(vol, o, v, spread, n, size = 0.05, puff = 0.5, al = 0.16) {
     if (vol <= 1e-7) return; n = Math.max(1, n | 0); const r = () => (Math.random() - 0.5) * 2 * spread;
-    for (let i = 0; i < n; i++) { const k = 0.8 + Math.random() * 0.4; this.clump(o.x + r() * 0.06, o.y + r() * 0.05, o.z + r() * 0.06, v.x * k + r(), v.y * k + r() * 0.7, v.z * k + r(), size * (0.45 + Math.random()), vol / n); if (Math.random() < puff) { const q = 0.25 + 0.85 * Math.random(), e = Math.random(); this.puff(o.x + v.x * e * 0.05, o.y + v.y * e * 0.05, o.z + v.z * e * 0.05, v.x * q + r(), v.y * q + r() * 0.6, v.z * q + r(), 0.2 + size * 7 * Math.random(), 0.6 + Math.random() * 1.3, al); } }
+    for (let i = 0; i < n; i++) { const k = 0.8 + Math.random() * 0.4; this.clump(o.x + r() * 0.06, o.y + r() * 0.05, o.z + r() * 0.06, v.x * k + r(), v.y * k + r() * 0.7, v.z * k + r(), size * (0.38 + 1.15 * Math.random() ** 1.8), vol / n); if (Math.random() < puff) { const q = 0.25 + 0.85 * Math.random(), e = Math.random(); this.puff(o.x + v.x * e * 0.05, o.y + v.y * e * 0.05, o.z + v.z * e * 0.05, v.x * q + r(), v.y * q + r() * 0.6, v.z * q + r(), 0.2 + size * 7 * Math.random(), 0.6 + Math.random() * 1.3, al); } }
   }
   update(dt) {
     const f = this.f, c = this.c, e = this.mesh.instanceMatrix.array; let i = 0; this.landed = 0;

@@ -55,7 +55,7 @@ export class SnowField {
   // ---- aletler
   // Bıçak: arkasını temizler, önüne yığar. Açılı bıçakta kar normal yönünde itildiği için kendiliğinden yana akar.
   // carry verilirse önce onu doldurur. throwFrac kadarı parçacığa dönüşür (geri döner).
-  blade({ x, z, nx, nz, width, step, residual = 0.006, carry = 0, throwFrac = 0, base = null, objects = false, maxTake = 9, polish = 0, kanat = 0, sik = 0 }) {
+  blade({ x, z, nx, nz, width, step, residual = 0.006, carry = 0, throwFrac = 0, base = null, objects = false, maxTake = 9, polish = 0, kanat = 0, sik = 0, yuk = 0 }) {
     const cell = this.cell, a = cell * cell, thick = Math.max(2.2 * cell, step + 1.2 * cell);
     let taken = 0, carried = 0, thrown = 0, pushed = 0;
     this.rect(x, z, nx, nz, width / 2, -thick, cell * 0.25, c => {
@@ -66,7 +66,7 @@ export class SnowField {
       if (h > 1e-4 && polish) this.W[c] = Math.max(this.W[c], polish);
       if (take <= 0) return;
       const p0 = this.P[c]; this.H[c] = h - take; this.P[c] = 1; this.R[c] = 0; this.touch(c); taken += take;
-      let rest = take * (1 - (1 - this.pack) * (1 - p0)) * (1 - sik * Math.min(1, step / 0.03)); this.removed += (take - rest) * a;
+      let rest = take * (1 - (1 - this.pack) * (1 - p0)) * (1 - sik * Math.min(1, step / 0.03)) * (yuk > 0 ? 1 - 0.5 * clamp((take - yuk) / yuk, 0, 1) : 1); this.removed += (take - rest) * a;
       if (carried * a < carry) { const q = Math.min(rest, (carry - carried * a) / a); carried += q; rest -= q; }
       if (throwFrac > 0) { const q = rest * throwFrac; thrown += q; rest -= q; }
       if (rest <= 1e-5) return;
@@ -84,9 +84,17 @@ export class SnowField {
         if (t >= 0) { this.H[c] += left; this.P[c] = 1; } else this.removed += left * a;
       }
     });
-    // kanat: ağzın iki yanındaki kısa duvarlar, kar yanlara taşmadan öne gider
-    if (kanat > 0) for (const s of [-1, 1]) this.rect(x + nz * s * (width / 2 + cell * 0.6), z - nx * s * (width / 2 + cell * 0.6), nx, nz, cell * 0.55, -thick, kanat, c => { if (!this.solid[c]) this.wall.push(c); });
+    if (kanat > 0) this.kenar(x, z, nx, nz, width, -thick, kanat, true); // kısa yan duvarlar: kar yanlara taşmadan öne gider
     return { taken: taken * a, carried: carried * a, thrown: thrown * a, pushed: pushed * a };
+  }
+  // Açılan yolun iki kenarını mala gibi düzler, hücre basamakları diş diş görünmez. duvar: bu karede kar o çizgiyi aşamaz.
+  kenar(x, z, nx, nz, width, f0, f1, duvar = false) {
+    const { cell, H } = this, e = width / 2 + cell * 0.6;
+    for (const s of [-1, 1]) this.rect(x + nz * s * e, z - nx * s * e, nx, nz, cell * 0.55, f0, f1, c => {
+      if (this.solid[c] || this.obj[c]) return; if (duvar) this.wall.push(c); if (H[c] < 0.02) return;
+      const px = this.x0 + (c % this.nx + 0.5) * cell, pz = this.z0 + ((c / this.nx | 0) + 0.5) * cell, a = this.at(px + nx * cell, pz + nz * cell), b = this.at(px - nx * cell, pz - nz * cell);
+      if (a >= 0 && b >= 0 && !this.solid[a] && !this.solid[b]) { H[c] += ((H[a] + H[b]) / 2 - H[c]) * 0.4; this.touch(c); }
+    });
   }
   // Emici ağız (kar makinesi, kepçe, kürek): dikdörtgendeki karı alır, hacmini döndürür.
   intake({ x, z, nx, nz, width, f0, f1, residual = 0.004, limit = Infinity, maxH = 9, base = null, objects = false }) {
