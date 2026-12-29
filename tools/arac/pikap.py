@@ -41,7 +41,7 @@ def pikap():
     g = g.kes(ekstr(izg, 2.32, 2.8, 'z', 'derz'), ekstr(farl, 2.20, 2.8, 'z', 'siyah').cift()); G1 = g; A.orta(g)
     # camlar ve siyah çerçeveleri
     A.yan(cam_al(ic_cam, ekstr(yan_p.buffer(.012), .5, 1.3, 'x'), (1, .2, 0), 'cam')); A.orta(cam_al(ic_cam, ekstr(cam_o.buffer(.012), .2, 1.4, 'z'), (0, .6, .8), 'cam')); A.orta(cam_al(ic_cam, ekstr(cam_a.buffer(.012), -1.3, -.6, 'z'), (0, .2, -1), 'cam_koyu'))
-    icc = ekstr(ust.buffer(-.013), -D + .013, D - .013, 'x', 'parlak').pah(.045, 3, 35).bol((.11, .075, .09)).buk(_kabin); A.orta(yuz_sec(icc.kesis(ekstr(cam_o.buffer(.02).difference(cok([(-.735, 1.32, .04), (-.635, 1.765, .05), (.635, 1.765, .05), (.735, 1.32, .04)])), .2, 1.4, 'z')), lambda c, n: abs(n @ np.array([0, .6, .8])) > .3).m('parlak'))
+    icc = ekstr(ust.buffer(-.013), -D + .013, D - .013, 'x', 'parlak').pah(.045, 3, 35).bol((.11, .075, .09)).buk(_kabin); A.orta(yuz_sec(icc.kesis(ekstr(cam_o.buffer(.02).difference(cok([(-.735, 1.32, .04), (-.635, 1.765, .05), (.635, 1.765, .05), (.735, 1.32, .04)])), .2, 1.4, 'z')), lambda c, n: c[2] > .25 and abs(n @ np.array([0, .6, .8])) > .3).m('parlak'))
     kab_ic = ekstr(ust.buffer(-.02), -D + .02, D - .02, 'x').bol((.2, .12, .15)).buk(_kabin); kab_dis = ekstr(ust.buffer(.004), -D - .004, D + .004, 'x', 'siyah').pah(.055, 4, 35, prof=.55).bol((.11, .075, .09)).buk(_kabin)
     direk = unary_union([yan_p.buffer(.013, join_style='mitre'), dik(-.16, -.045, 1.27, 1.798)]).difference(yan_p.buffer(-.002)); A.yan(kab_dis.kesis(ekstr(direk, .55, 1.2, 'x', 'siyah')).kes(kab_ic).m('parlak'))
     A.yan(boru([(_govde(np.array(.966), np.array(1.262), np.array(z))[0] + 0, 1.262 - (z + .9) * .0157, z) for z in np.linspace(-.90, .93, 12)], .011, 6, 'siyah'))

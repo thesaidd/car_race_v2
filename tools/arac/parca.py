@@ -122,6 +122,7 @@ def giydir(s, hedef, yon='+x', ofs=.0015, d=None):
     for g in s:
         V = g.V.copy(); O = V.astype(np.float32).copy(); O[:, k] = i * 9; D = np.zeros_like(O); D[:, k] = -i; r = sh.run(O, D, output=True); v = r['primID'] >= 0; y = 9 - r['tfar']
         if not v.all(): y = np.where(v, y, y[v].mean() if v.any() else tb)
+        o = np.median(y); y = np.where(y < o - .12, o, y)  # aralıktan içeri kaçan ışın
         V[:, k] = i * (y + ofs + (g.V[:, k] * i - tb)); o_.append(G(V, g.F, g.m, g.a))
     return o_
 def bol_da(s, eks, yer):

@@ -21,9 +21,9 @@ test('duvarın içinden kar geçmez', () => {
   const f = mk(0); for (let j = 0; j < f.nz; j++) for (let i = 130; i < 136; i++) f.solid[j * f.nx + i] = 1;
   f.deposit(0, 0, 1.5, 0.4); for (let i = 0; i < 400; i++) f.relax(2); for (let c = 0; c < f.H.length; c++) if (c % f.nx >= 130) assert.equal(f.H[c], 0);
 });
-test('araba üstündeki kar kenardan dökülür, süpürge temizler', () => {
+test('araba üstündeki kar kendiliğinden dökülmez, süpürge temizler', () => {
   const f = mk(0.2); for (let c = 0; c < f.G.length; c++) { const i = c % f.nx, j = c / f.nx | 0; if (i > 100 && i < 136 && j > 100 && j < 180) { f.G[c] = 1.2; f.obj[c] = 1; } }
-  f.wakeAll(); for (let i = 0; i < 80; i++) f.relax(2); const v = f.volume(); near(v, 0.2 * f.w * f.d, 0.03, 'hacim'); assert.ok(f.H[101 + 140 * f.nx] < 0.15);
+  f.wakeAll(); for (let i = 0; i < 80; i++) f.relax(2); const v = f.volume(); near(v, 0.2 * f.w * f.d, 0.03, 'hacim'); near(f.H[101 + 140 * f.nx], 0.2, 0.01, 'kenar'); near(f.H[98 + 140 * f.nx], 0.2, 0.01, 'yanı');
   for (let r = 0; r < 120; r++) for (let x = -1.1; x < 1; x += 0.12) f.sweep({ x, z: -1 + (r % 10) * 0.42, nx: 1, nz: 0, width: 0.5 });
   let left = 0; for (let c = 0; c < f.H.length; c++) if (f.obj[c]) left += f.H[c]; assert.ok(left * f.cell ** 2 < 0.1, 'kalan ' + left * f.cell ** 2);
 });

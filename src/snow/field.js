@@ -13,7 +13,7 @@ export class SnowField {
     const n = this.nx * this.nz;
     this.H = new Float32Array(n); this.G = new Float32Array(n); this.P = new Float32Array(n);
     this.W = new Float32Array(n); this.R = new Float32Array(n);
-    this.obj = new Uint8Array(n);     // araba, bank gibi üstünde kar duran nesneler
+    this.obj = new Uint8Array(n);     // araba, bank gibi üstünde kar duran nesneler (2: nesnenin dik, kar tutmayan yeri)
     this.solid = new Uint8Array(n);   // duvar, ev: kar giremez
     this.zone = new Uint8Array(n);    // görev bölgesi numarası (0 = yok)
     this.tx = Math.ceil(this.nx / TILE); this.tz = Math.ceil(this.nz / TILE);
@@ -169,7 +169,7 @@ export class SnowField {
   }
   // ---- yerçekimi: yamaç açısını aşan kar kayar
   relax(iter = 2) {
-    let any = 0; const { nx, nz, H, G, P, solid, jit, cell, tx, tz, active, lip, slump: sl } = this, cth = this.clearTh;
+    let any = 0; const { nx, nz, H, G, P, solid, obj, jit, cell, tx, tz, active, lip, slump: sl } = this, cth = this.clearTh;
     const wall = this.wall; let nw = 0; for (const c of wall) if (!solid[c]) { solid[c] = 1; wall[nw++] = c; } wall.length = nw;
     const off = [1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1];
     for (let it = 0; it < iter; it++) {
@@ -179,9 +179,9 @@ export class SnowField {
         const tj = t / tx | 0, ti = t % tx, i0 = Math.max(1, ti * TILE), i1 = Math.min(nx - 2, ti * TILE + TILE - 1), j0 = Math.max(1, tj * TILE), j1 = Math.min(nz - 2, tj * TILE + TILE - 1);
         for (let jj = j0; jj <= j1; jj++) { const j = fl ? jj : j0 + j1 - jj;
           for (let ii = i0; ii <= i1; ii++) { const i = fl ? ii : i0 + i1 - ii, c = j * nx + i, h = H[c]; if (h < 0.002) continue;
-            const tot = G[c] + h; let best = 0, bn = -1; const p = P[c];
+            const tot = G[c] + h, o = obj[c]; let best = 0, bn = -1; const p = P[c];
             let tan = (this.steep + (this.loose - this.steep) * Math.min(1, p * 1.6)) * jit[(c * 7919) & 4095] * cell; if (h > sl && p > 0.4) tan *= Math.max(0.42, 1 - (h - sl) / sl * 0.9); // uzayan yığın yayılır
-            for (let k = 0; k < 8; k++) { const n = c + off[k]; if (solid[n]) continue; const e = tot - G[n] - H[n] - (k < 4 ? tan : tan * SQ2) - (H[n] < cth ? lip : 0); if (e > best) { best = e; bn = n; } }
+            for (let k = 0; k < 8; k++) { const n = c + off[k]; if (solid[n] || obj[n] !== o) continue; const e = tot - G[n] - H[n] - (k < 4 ? tan : tan * SQ2) - (H[n] < cth ? lip : 0); if (e > best) { best = e; bn = n; } }
             if (bn >= 0 && best > 0.0015) {
               const m = Math.min(h, best * 0.45), hn = H[bn]; H[c] = h - m; H[bn] = hn + m;
               P[bn] = (P[bn] * hn + Math.max(p, 0.8) * m) / (hn + m); if (this.R[bn]) this.R[bn] = 0;
