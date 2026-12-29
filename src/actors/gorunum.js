@@ -79,6 +79,7 @@ export class Gorunum {
     if (k === 'loder') { const r = -this.don * 0.72, z = this.L.mafsal; d.govde.rotation.y = r; d.govde.position.set(-z * Math.sin(r), 0, z * (1 - Math.cos(r))); this.kepce(s.bh, s.egim); }
     // silecekler yağışta çalışır
     if (d.sil1) { this.sil = s.yagis > 0.12 || this.sil > 0.02 ? (this.sil + dt * (0.45 + Math.min(0.5, s.yagis))) % 1 : 0; const q = 0.5 - 0.5 * Math.cos(this.sil * PI * 2), yon = SIL[k] || [0, 0]; d.sil1.rotation.z = q * yon[0]; if (d.sil2) d.sil2.rotation.z = q * yon[1]; }
+    { const q = m.U.uKir.value, hiz = Math.abs(s.moved) / Math.max(dt, 1e-3); q.z = clamp(q.z + dt * (Math.max(0, s.yagis - 0.15) * 0.014 + (s.calis2 || s.lift < 0.5 ? 0.0012 : 0) - (q.z > 0.2 ? Math.max(0, hiz - 1.5) * 0.0022 : 0)), 0.12, 0.8); } // yağış aracın üstünü örter, hız uçurur
     this.fren = damp(this.fren, s.fren ? 1 : 0, 12, dt); this.isik(s.gece, s); this.surucu(dt, s.steer, s.geri); m.hidro(); this.rider.lamba.visible = false; this.rider.kar.value = this.k === 'atv' || this.k === 'traktor' || this.k === 'buzcu' ? 0.12 + s.yagis * 0.5 : 0.05;
   }
   govde(x, y, z, r) { const g = this.d.govde; g.position.y = y; g.rotation.x = x; g.rotation.z = z; }

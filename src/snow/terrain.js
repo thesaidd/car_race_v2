@@ -6,7 +6,7 @@ const C = 64; // parça başına hücre
 const PARS = /* glsl */`
 uniform sampler2D tSnow, tGround, tKay, tSplat, tDecal, tNoise;
 uniform vec4 uRect; uniform vec2 uTexel; uniform float uCell, uTime, uHint, uOutline, uBaseSnow, uSparkle, uLump;
-uniform vec3 uSunDir, uSunCol, uGovB; uniform vec4 uGov; varying vec3 vWp; varying vec2 vF;
+uniform vec3 uSunDir, uSunCol, uGovB; uniform vec4 uGov, uSac, uSacB; varying vec3 vWp; varying vec2 vF;
 // tGround: r nesne üstü (kenarda dışa taşırılmış), g nesne maskesi (0.5 sınır, hücre başına 1/18), b bölge, a zemin
 // tKay: nesne ve duvar içindeki hücreler karı en yakın açık hücreden okur (xy kayma, z sönüm, w sınıra uzaklık): kar gövdeye dayanır, kenarı diş diş olmaz
 float kabar(float g, float h){ return h * tanh(max(0., g - .5) * 40. * uCell / max(h, .004)); } // nesne üstündeki kar kenara doğru yuvarlanarak incelir
@@ -108,7 +108,7 @@ const FRAG_MAIN = /* glsl */`
 const LIGHTS = () => THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\(\s*directLight\.visible && receiveShadow\s*\)\s*\?\s*getShadow\(\s*directionalShadowMap[\s\S]*?: 1\.0;)/, 'gunes = $1 gunes *= selfSh; directLight.color *= gunes;');
 
 export function snowUniforms() {
-  return { tSnow: { value: null }, tGround: { value: null }, tKay: { value: null }, tSplat: { value: null }, tDecal: { value: null }, tNoise: { value: noiseTexture() }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uTexel: { value: new THREE.Vector2() }, uCell: { value: 0.05 }, uTime: { value: 0 }, uHint: { value: 0 }, uOutline: { value: 0 }, uBaseSnow: { value: 0.3 }, uSparkle: { value: 1 }, uLump: { value: 1 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uGov: { value: new THREE.Vector4(0, 0, 0, 1) }, uGovB: { value: new THREE.Vector3(0, 0, 0) } }; // uGov: oyuncunun ya da aracının yeri ve yönü, uGovB: yarı boyutları ve gölge gücü
+  return { tSnow: { value: null }, tGround: { value: null }, tKay: { value: null }, tSplat: { value: null }, tDecal: { value: null }, tNoise: { value: noiseTexture() }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uTexel: { value: new THREE.Vector2() }, uCell: { value: 0.05 }, uTime: { value: 0 }, uHint: { value: 0 }, uOutline: { value: 0 }, uBaseSnow: { value: 0.3 }, uSparkle: { value: 1 }, uLump: { value: 1 }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uGov: { value: new THREE.Vector4(0, 0, 0, 1) }, uGovB: { value: new THREE.Vector3(0, 0, 0) }, uSac: { value: new THREE.Vector4(0, 0, 0, 1) }, uSacB: { value: new THREE.Vector4(0, 0, 0, 0) } }; // uSac: küreme bıçağının yeri ve yönü, uSacB: yarı genişlik, taban + düz bölümün boyu, eğrilik, dudağın öne çıkışı | uGov: oyuncunun ya da aracının yeri ve yönü, uGovB: yarı boyutları ve gölge gücü
 }
 function snowMaterial(U, tur) { // 0 alan, 1 çevre, 2 nesnelerin üstü
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }); if (tur) m.defines = { ...m.defines, [tur === 1 ? 'OUTER' : 'NESNE']: 1 };
@@ -124,6 +124,7 @@ function snowMaterial(U, tur) { // 0 alan, 1 çevre, 2 nesnelerin üstü
           vec4 s0 = texture2D(tSnow, vF); s0.r = kabar(g0.g, s0.r); transformed.y = s0.r + g0.r; // etek yok: masanın altından sarkmasın
         #else
           vec4 s0 = karY(vF); transformed.y += s0.r + g0.a;
+          { vec2 q = w0.xz - uSac.xy; float f = dot(q, uSac.zw); if (abs(dot(q, vec2(uSac.w, -uSac.z))) < uSacB.x && f > -1.3 * uCell && f < uSacB.w) transformed.y = min(transformed.y, uSacB.y + (f < 0. ? -.3 : uSacB.z * sqrt(f))); } // yığın, öne eğik sacın içinden taşmasın
         #endif
         transformed.y += s0.g * clamp(s0.r * 4., 0., 1.) * uLump * ((texture2D(tNoise, w0.xz * .25).r - .5) * .07 + (texture2D(tNoise, mat2(.8,.6,-.6,.8) * w0.xz * .11).r - .5) * .09) * step(-.01, position.y);
       #endif

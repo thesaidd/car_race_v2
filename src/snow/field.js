@@ -52,26 +52,30 @@ export class SnowField {
   add(c, h, p = 1) {
     const H = this.H[c]; this.P[c] = (this.P[c] * H + p * h) / (H + h + 1e-6); this.H[c] = H + h; this.R[c] = 0; this.touch(c);
   }
+  // Kesilen alanın kenarındaki hücre, kapsandığı oranda alçalır: komşusunun yüksekliğinin bu kadarı kalır. Çapraz kenarlar basamaklı değil düz görünür
+  // kap: hücrenin içeride kalan payı (0..1), (dx,dz): alanın dışına bakan yön
+  kenarPay(px, pz, dx, dz, kap) { if (kap >= 1) return 0; const u = 1.5 * this.cell, o = this.at(px + dx * u, pz + dz * u); return o < 0 || this.solid[o] ? 0 : (1 - kap) * this.H[o]; }
   // ---- aletler
   // Bıçak: arkasını temizler, önüne yığar. Açılı bıçakta kar normal yönünde itildiği için kendiliğinden yana akar.
   // carry verilirse önce onu doldurur. throwFrac kadarı parçacığa dönüşür (geri döner).
   blade({ x, z, nx, nz, width, step, residual = 0.006, carry = 0, throwFrac = 0, base = null, objects = false, maxTake = 9, polish = 0, kanat = 0, sik = 0, yuk = 0 }) {
     const cell = this.cell, a = cell * cell, thick = Math.max(2.2 * cell, step + 1.2 * cell);
-    let taken = 0, carried = 0, thrown = 0, pushed = 0;
-    this.rect(x, z, nx, nz, width / 2, -thick, cell * 0.25, c => {
+    let taken = 0, carried = 0, thrown = 0, pushed = 0; const P = 1.5 * cell, uc = width / 2;
+    this.rect(x, z, nx, nz, uc + P / 2, -thick, P * 0.5 + cell * 0.1, (c, s, f0) => {
       if (this.solid[c] || (this.obj[c] && !objects)) return;
       if (base !== null && Math.abs(this.G[c] - base) > 0.4) return;
-      this.wall.push(c); // bıçak, bu karede kayan kar için bir duvardır
-      const h = this.H[c], take = Math.min(h - residual, maxTake);
+      const as = Math.abs(s); if (as <= uc && f0 <= cell * 0.25) this.wall.push(c); // bıçak, bu karede kayan kar için bir duvardır
+      const h = this.H[c]; if (h <= residual) return; const kx = this.x0 + (c % this.nx + 0.5) * cell, kz = this.z0 + ((c / this.nx | 0) + 0.5) * cell, y = s < 0 ? -1 : 1;
+      const take = Math.min(h - Math.max(residual, this.kenarPay(kx, kz, nx, nz, 0.5 - (f0 - cell * 0.1) / P), this.kenarPay(kx, kz, nz * y, -nx * y, 0.5 - (as - uc) / P)), maxTake);
       if (h > 1e-4 && polish) this.W[c] = Math.max(this.W[c], polish);
       if (take <= 0) return;
-      const p0 = this.P[c]; this.H[c] = h - take; this.P[c] = 1; this.R[c] = 0; this.touch(c); taken += take;
-      let rest = take * (1 - (1 - this.pack) * (1 - p0)) * (1 - sik * Math.min(1, step / 0.03)) * (yuk > 0 ? 1 - 0.5 * clamp((take - yuk) / yuk, 0, 1) : 1); this.removed += (take - rest) * a;
+      const p0 = this.P[c]; this.H[c] = h - take; if (h - take <= residual + 1e-4) this.P[c] = 1; this.R[c] = 0; this.touch(c); taken += take;
+      let rest = take * (1 - (1 - this.pack) * (1 - p0)) * (1 - sik * Math.min(1, step / 0.03)) * (yuk > 0 ? 1 - 0.65 * clamp((h - yuk) / yuk, 0, 1) : 1); this.removed += (take - rest) * a;
       if (carried * a < carry) { const q = Math.min(rest, (carry - carried * a) / a); carried += q; rest -= q; }
       if (throwFrac > 0) { const q = rest * throwFrac; thrown += q; rest -= q; }
       if (rest <= 1e-5) return;
       pushed += rest;
-      const D = clamp(take / 0.45, 2.5 * cell, 1.8), k = Math.max(2, Math.round(D / cell));
+      const D = clamp(h / 0.45, 2.5 * cell, 1.8), k = Math.max(2, Math.round(D / cell));
       const px = this.x0 + (c % this.nx + 0.5) * cell, pz = this.z0 + ((c / this.nx | 0) + 0.5) * cell;
       const f = (px - x) * nx + (pz - z) * nz; let left = rest;
       for (let i = 0; i < k; i++) {
@@ -85,7 +89,7 @@ export class SnowField {
       }
     });
     if (kanat > 0) this.kenar(x, z, nx, nz, width, -thick, kanat, true); // kısa yan duvarlar: kar yanlara taşmadan öne gider
-    return { taken: taken * a, carried: carried * a, thrown: thrown * a, pushed: pushed * a };
+    return { taken: taken * a * 0.85, carried: carried * a, thrown: thrown * a, pushed: pushed * a }; // taken: aracın karşılaştığı kar (kenar payı yüzünden iki kez sayılan bölüm düşülür)
   }
   // Açılan yolun iki kenarını mala gibi düzler, hücre basamakları diş diş görünmez. duvar: bu karede kar o çizgiyi aşamaz.
   kenar(x, z, nx, nz, width, f0, f1, duvar = false) {
@@ -98,12 +102,13 @@ export class SnowField {
   }
   // Emici ağız (kar makinesi, kepçe, kürek): dikdörtgendeki karı alır, hacmini döndürür.
   intake({ x, z, nx, nz, width, f0, f1, residual = 0.004, limit = Infinity, maxH = 9, base = null, objects = false }) {
-    const a = this.cell * this.cell; let vol = 0;
-    this.rect(x, z, nx, nz, width / 2, f0, f1, c => {
-      if (this.solid[c] || (this.obj[c] && !objects) || vol >= limit) return;
+    const cell = this.cell, a = cell * cell, P = 1.5 * cell, uc = width / 2; let vol = 0;
+    this.rect(x, z, nx, nz, uc + P / 2, f0, f1 + P * 0.5, (c, s, f) => {
+      if (this.solid[c] || (this.obj[c] && !objects) || vol >= limit || this.H[c] <= residual) return;
       if (base !== null && Math.abs(this.G[c] - base) > 0.4) return;
-      const take = Math.min(this.H[c] - residual, maxH, (limit - vol) / a); if (take <= 0) return;
-      this.H[c] -= take; this.P[c] = 1; this.R[c] = 0; vol += take * a; this.touch(c);
+      const kx = this.x0 + (c % this.nx + 0.5) * cell, kz = this.z0 + ((c / this.nx | 0) + 0.5) * cell, y = s < 0 ? -1 : 1;
+      const take = Math.min(this.H[c] - Math.max(residual, this.kenarPay(kx, kz, nx, nz, 0.5 + (f1 - f) / P), this.kenarPay(kx, kz, nz * y, -nx * y, 0.5 - (Math.abs(s) - uc) / P)), maxH, (limit - vol) / a); if (take <= 0) return;
+      this.H[c] -= take; if (this.H[c] <= residual + 1e-4) this.P[c] = 1; this.R[c] = 0; vol += take * a; this.touch(c);
     });
     return vol;
   }

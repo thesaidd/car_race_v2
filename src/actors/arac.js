@@ -36,9 +36,11 @@ function malzeme(cam, U) {
         vec3 wn = inverseTransformDirection(normal, viewMatrix); vec4 z1 = texture2D(tNz, vOp.xz * .55 + vOp.y * vec2(.31, .43)), z2 = texture2D(tNz, vOp.zy * 1.9 + vOp.x * .7); float z = z1.r * .65 + z2.g * .35;
         // yol tuzu ve sıçrayan kir: aşağıda, arkaya doğru ve girintilerde
         kKir = uKir.x * vPb.z * clamp(smoothstep(uKir.y, .1, vOp.w + (z - .5) * .9) * (.45 + .9 * z2.r) + (1. - gAo) * .28 * smoothstep(uKir.y * 1.6, .3, vOp.w), 0., 1.) * step(.001, vPb.z);
-        // yatay yüzeylere ve oyuklara tutunan kar
-        kKar = clamp(uSnowAmt * vPb.w, 0., 1.) * uKir.z * smoothstep(.55, .82, wn.y + (z - .5) * .8) * smoothstep(.25, .75, gAo + (z2.b - .5) * .4) * smoothstep(.62 - uKir.z * .6, .8 - uKir.z * .6, z * .7 + z2.b * .3) + step(1.5, vPb.w) * uKir.w * uSnowAmt * smoothstep(.62, .3, gAo + (z2.r - .5) * .5);
-        kKar = clamp(kKar, 0., 1.);
+        // üstte biriken kar: önce oyuklarda ve geniş düzlüklerde tutar, kenarı yumuşaktır, kalınlığı ışığı büker (uKir.z: miktar)
+        float k1 = texture2D(tNz, vOp.xz * .19 + vOp.y * .13, 1.5).r, k2 = texture2D(tNz, vOp.xz * .57 + .37, 2.5).r, kn = k1 * .5 + k2 * .3 + texture2D(tNz, vOp.xz * 1.9 + .71).r * .2, km = clamp(uSnowAmt * vPb.w, 0., 1.);
+        float kt = (uKir.z * 1.15 + (1. - gAo) * min(1., uKir.z * 2.5) * .3 - kn + .08) * km - (1. - km), dz = smoothstep(.52, .86, wn.y + (kn - .45) * .5);
+        kKar = smoothstep(0., .16, kt) * dz + step(1.5, vPb.w) * uKir.w * uSnowAmt * smoothstep(.62, .3, gAo + (z2.r - .5) * .5); kKar = clamp(kKar, 0., 1.);
+        { float kh = smoothstep(-.04, .4, kt + kn - k1 * .6 - k2 * .4) * smoothstep(.3, .9, wn.y) * .035 * smoothstep(26., 9., length(vViewPosition)); vec3 sx = dFdx(vViewPosition), sy = dFdy(vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); if (abs(dt) > 1e-12) normal = normalize(abs(dt) * normal + sign(dt) * (dFdx(kh) * r1 + dFdy(kh) * r2)); }
         diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(.33, .325, .32), kKir * .72), vec3(.86, .9, .95), kKar); roughnessFactor = mix(mix(roughnessFactor, .82, kKir), .9, kKar); metalnessFactor *= (1. - kKir * .8) * (1. - kKar);`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance = vPe.rgb * (1. - kKar * .7);
         if (vPb.w < -.5) { // ekran: koyu zeminde yükselti çizgileri, yol ve konum noktası
@@ -78,7 +80,7 @@ const _c = new THREE.Color(), _a = new THREE.Vector3(), _b = new THREE.Vector3()
 const CAM = { cam: 0.42, cam_koyu: 0.8, cam_far: 0.06 };
 export class Model {
   // renk: {govde: 0x.., ...} tablo üstüne yazar. kir: miktar, yükseklik, yatay kar, oyuk kar
-  constructor(k, { renk = {}, kir = [0.8, 1.0, 0.4, 0.8], golge = true, tek = false } = {}) {
+  constructor(k, { renk = {}, kir = [0.7, 0.9, 0.24, 0.8], golge = true, tek = false } = {}) {
     const h = kafa(), t = this.t = new Float32Array(NM * 12); this.h = h.arac[k]; this.no = {}; this.isik = {}; this.pal = new THREE.DataTexture(t, NM, 3, THREE.RGBAFormat, THREE.FloatType); this.U = { uPal: { value: this.pal }, uYer: { value: 0 }, uKir: { value: new THREE.Vector4(...kir) } };
     h.malz.forEach((a, i) => { const r = renk[a], q = { ...(PALET[a] || P(0xff00ff)), ...(typeof r === 'object' ? r : r !== undefined ? { c: r } : {}) }; if (!PALET[a]) console.warn('malzeme yok', a); this.no[a] = i; _c.set(q.c); t.set([_c.r, _c.g, _c.b, q.r], i * 4); t.set([q.m, CAM[a] ?? q.v, q.kir, q.kar], (NM + i) * 4); if (q.e) { _c.set(q.e); this.isik[a] = [_c.r, _c.g, _c.b, q.g, -1]; this.yak(a, 1); } }); this.pal.needsUpdate = true;
     this.mo = malzeme(false, this.U); this.mc = malzeme(true, this.U); this.k = new THREE.Group(); this.d = {}; if (tek) { const m = new THREE.Mesh(tekParca(k), this.mo); m.castShadow = golge; m.receiveShadow = true; this.k.add(m); return; } const D = dugumler(k);
