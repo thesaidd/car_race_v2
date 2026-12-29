@@ -59,7 +59,7 @@ npm run dev
 npm test
 ```
 
-`npm run build` tek dosyalık `dist/index.html` üretir. `npm run smoke` oyunu gerçek tarayıcıda uçtan uca dener (Playwright ve Chromium ister): bütün yerler ve aletler, bir de klavye, fare, parmak ve araç kontrolleri. Yalnız bir kısmı için adını ver:
+`npm run build` tek dosyalık `dist/index.html` üretir. `npm run smoke` oyunu gerçek tarayıcıda uçtan uca dener (Playwright ve Chromium ister): bütün yerler ve aletler, bir de klavye, fare, parmak ve araç kontrolleri, başka bir sayfaya gömülü hali. Yalnız bir kısmı için adını ver:
 
 ```bash
 npm run smoke -- klavye fare dokunma

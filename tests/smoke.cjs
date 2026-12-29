@@ -1,7 +1,7 @@
 // Tarayıcıda uçtan uca deneme: her yeri açar, bütün aletleri kullanır, bir görevi bitirir, menüleri gezer,
 // klavye, fare ve parmakla gerçek olaylar gönderip kontrolleri dener.
 // npm run smoke            (hepsi, üçerli gruplar halinde)
-// npm run smoke -- ev gol  (yalnız seçilenler)  /  npm run smoke -- akis klavye fare arac dokunma
+// npm run smoke -- ev gol  (yalnız seçilenler)  /  npm run smoke -- akis klavye fare arac dokunma cerceve
 const { chromium } = require('playwright'), path = require('node:path'), assert = require('node:assert/strict');
 const url = 'file://' + path.resolve(__dirname, '../dist/index.html'), LV = ['ev', 'mahalle', 'teras', 'otopark', 'dag', 'gol', 'tren', 'hava', 'kayak', 'sanat'];
 const open = async (b, hash, o) => { const c = await b.newContext({ viewport: { width: 640, height: 360 }, ...o }), p = await c.newPage(), errs = []; p.setDefaultTimeout(90000); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/NaN|THREE\.(WebGLProgram|WebGLShader)/.test(m.text())) errs.push(m.text().slice(0, 300)); }); await p.goto(url + hash); await p.waitForFunction('window.game'); await p.evaluate(() => { const d = game.draw.bind(game); let n = 0; game.draw = t => { if (n++ % 15 === 0) d(t); }; }); /* yazılımsal çizim yavaş: mantık her karede, çizim seyrek */ return { p, errs, close: () => c.close() }; };
@@ -45,7 +45,16 @@ const touch = async b => { // telefon: parmakla yürü, bak, dokun, düğmeler
   await p.evaluate(() => { game.ctl.go = null; addEventListener('pointerdown', () => { const t = performance.now() + 500; while (performance.now() < t); }, { once: true }); }); // parmak değince kare 500 ms takılıyor, dokunuş yine sayılmalı
   await Promise.all([T('touchStart', [[150, 330, 3]]), T('touchEnd', [])]); await bekle(p, 'game.ctl.go'); await bekle(p, '!game.ctl.go || game.ctl.go.t > 0.5'); await p.locator('#tu').tap(); assert.equal((await hal(p)).kalk, true); const y = (await hal(p)).side; await p.locator('#ty').tap(); assert.equal((await hal(p)).side, -y); assert.deepEqual(errs, []); await close(); return 'parmakla yürüdü, baktı';
 };
-const OZEL = { akis: flow, klavye, fare, arac, dokunma: touch };
+const cerceve = async b => { // başka bir sitenin içinde, kısıtlı çerçevede: kayıt deposu ve oyun kolu yasak
+  const html = require('node:fs').readFileSync(path.resolve(__dirname, '../dist/index.html')), csp = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src data: blob:";
+  const s = require('node:http').createServer((q, r) => { const o = q.url === '/oyun'; r.writeHead(200, { 'content-type': 'text/html', ...(o ? { 'content-security-policy': csp, 'permissions-policy': 'gamepad=()' } : {}) }); r.end(o ? html : '<body style="margin:0"><iframe id="f" sandbox="allow-scripts" src="/oyun#nomenu" style="border:0;width:100vw;height:100vh"></iframe>'); }); await new Promise(r => s.listen(0, '127.0.0.1', r));
+  try {
+    const c = await b.newContext({ viewport: { width: 640, height: 360 } }), p = await c.newPage(), errs = []; p.setDefaultTimeout(90000); p.on('pageerror', e => errs.push(e.message)); await p.goto(`http://127.0.0.1:${s.address().port}/`); const f = await (await p.waitForSelector('#f')).contentFrame(); await f.waitForFunction('window.game');
+    assert.equal(await f.evaluate(() => { try { return navigator.getGamepads().length; } catch (e) { return e.name; } }), 'SecurityError'); await f.evaluate(() => { game.save.set.q = 'dusuk'; game.quality(); game.renderer.compileAsync = async () => {}; return game.play('ev', { mode: 'huzur', depth: 1 }); });
+    await p.mouse.move(330, 120); await p.mouse.down(); await f.waitForFunction('game.ton > 0.004', null, { timeout: 40000 }); await p.mouse.up(); const t = await f.evaluate('game.ton'); await p.keyboard.down('KeyW'); await f.waitForFunction(t => game.ton > t + 0.004, t, { timeout: 40000 }); await p.keyboard.up('KeyW'); assert.deepEqual(errs, []); await c.close(); return 'fareyle ve klavyeyle kürüdü';
+  } finally { s.close(); }
+};
+const OZEL = { akis: flow, klavye, fare, arac, dokunma: touch, cerceve };
 (async () => {
   const want = process.argv.slice(2), jobs = want.length ? want : [...Object.keys(OZEL), ...LV], b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
   await Promise.all([0, 1, 2].map(async () => { while (jobs.length) { const j = jobs.shift(), t = Date.now(); try { const r = await (OZEL[j] ? OZEL[j](b) : level(b, j)); console.log(`✓ ${j} (${((Date.now() - t) / 1000).toFixed(0)} sn) ${r}`); } catch (e) { bad++; console.log(`✗ ${j}: ${e.message}`); } } })); await b.close(); process.exit(bad ? 1 : 0);
