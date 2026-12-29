@@ -2,3 +2,5 @@ node_modules/
 shots/
 .DS_Store
 tools/karakter/is/
+tools/arac/.onbellek/
+__pycache__/
